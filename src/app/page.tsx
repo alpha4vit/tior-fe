@@ -122,7 +122,7 @@ export default function HomePage() {
           >
             <Link
               href="/calculator"
-              className="relative z-10 inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/10 px-3 py-2 text-[13px] font-medium text-white backdrop-blur-md transition-spec hover:bg-white hover:text-[#B54918] sm:px-4 sm:text-[14px]"
+              className="pointer-events-auto relative z-20 inline-flex items-center gap-1.5 rounded-lg border border-white/40 bg-white/10 px-3 py-2 text-[13px] font-medium text-white backdrop-blur-md transition-spec hover:bg-white hover:text-[#B54918] sm:px-4 sm:text-[14px]"
             >
               <span className="sm:hidden">Расчет за 1 мин →</span>
               <span className="hidden sm:inline">Рассчитать стоимость →</span>

@@ -5,6 +5,9 @@ import { getCatalogProducts } from "@/services/catalog-api";
 import { CatalogHeader } from "@/components/catalog/CatalogHeader";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
 
+// Sections still under construction — render the custom 404 page
+const UNDER_CONSTRUCTION = ["zabory", "vorota-i-kalitki", "proflist-i-setka"];
+
 interface Props {
   params: Promise<{ category: string }>;
 }
@@ -21,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
+  if (UNDER_CONSTRUCTION.includes(category)) notFound();
   const cat = CATALOG_TREE.find((c) => c.slug === category);
   if (!cat) notFound();
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { X } from "lucide-react";
 import type { ProductDto } from "@/types/catalog";
 import { ProductDetailView } from "./ProductDetailView";
@@ -20,7 +20,12 @@ export function ProductQuickViewDrawer({
   onClose,
 }: ProductQuickViewDrawerProps) {
   const [mounted, setMounted] = useState(false);
+  const dragControls = useDragControls();
   const pathname = usePathname();
+  const lastProduct = useRef<ProductDto | null>(null);
+
+  if (product) lastProduct.current = product;
+  const shownProduct = product ?? lastProduct.current;
 
   useEffect(() => setMounted(true), []);
 
@@ -46,7 +51,7 @@ export function ProductQuickViewDrawer({
 
   return createPortal(
     <AnimatePresence>
-      {product && (
+      {product && shownProduct && (
         <motion.div
           key="quick-view"
           className="fixed inset-0 z-[100]"
@@ -54,7 +59,7 @@ export function ProductQuickViewDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: EASE }}
+          transition={{ duration: 0.3, ease: EASE }}
         >
           <motion.div
             className="absolute inset-0 bg-black/60"
@@ -62,11 +67,13 @@ export function ProductQuickViewDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            transition={{ duration: 0.3, ease: EASE }}
           />
 
           <motion.div
             drag="y"
+            dragListener={false}
+            dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
@@ -76,10 +83,14 @@ export function ProductQuickViewDrawer({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ duration: 0.28, ease: EASE }}
+            transition={{ duration: 0.4, ease: EASE }}
           >
-            {/* Drag handle — mobile only */}
-            <div className="flex justify-center pt-2.5 md:hidden" aria-hidden="true">
+            {/* Drag handle — mobile only; only this strip initiates swipe-to-close */}
+            <div
+              className="flex touch-none justify-center px-3 pb-3 pt-3.5 md:hidden"
+              aria-hidden="true"
+              onPointerDown={(e) => dragControls.start(e)}
+            >
               <span className="h-1 w-10 rounded-full bg-white/20" />
             </div>
 
@@ -94,8 +105,8 @@ export function ProductQuickViewDrawer({
             </button>
 
             {/* Content */}
-            <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
-              <ProductDetailView key={product.id} product={product} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:overflow-hidden">
+              <ProductDetailView key={shownProduct.id} product={shownProduct} />
             </div>
           </motion.div>
         </motion.div>

@@ -19,8 +19,19 @@ interface ProductDetailViewProps {
 
 export function ProductDetailView({ product }: ProductDetailViewProps) {
   const [variantId, setVariantId] = useState(product.variants[0]?.id);
-  const [areaStr, setAreaStr] = useState("");
-  const [pcsStr, setPcsStr] = useState("");
+  const [areaStr, setAreaStr] = useState(() => {
+    if (product.baseUnit === "M2") return "1";
+    return product.consumptionPerM2 !== undefined
+      ? (1 / product.consumptionPerM2).toFixed(2)
+      : "";
+  });
+  const [pcsStr, setPcsStr] = useState(() =>
+    product.baseUnit === "M2"
+      ? product.consumptionPerM2 !== undefined
+        ? String(Math.ceil(product.consumptionPerM2))
+        : ""
+      : "1"
+  );
   const [added, setAdded] = useState(false);
 
   const variant: ProductVariantDto | undefined =
@@ -91,7 +102,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     <div className="flex flex-col md:grid md:h-full md:grid-cols-2">
       {/* Visual column — top on mobile, right half on desktop */}
       <div className="order-1 md:order-2 md:h-full">
-        <div className="relative h-64 w-full overflow-hidden bg-[#111113] md:h-full md:rounded-tr-3xl">
+        <div className="relative mx-3 h-64 overflow-hidden rounded-2xl bg-[#111113] md:mx-0 md:h-full md:rounded-none md:rounded-tr-3xl">
           <Image
             src={variant.imageUrl}
             alt={`${product.title} — ${variant.colorName}`}
@@ -193,7 +204,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 value={pcsStr}
                 onChange={(e) => onPcsChange(e.target.value.replace(/[^\d]/g, ""))}
                 placeholder="0"
-                disabled={rate === undefined}
+                disabled={isPerM2 && rate === undefined}
                 className="mt-1 w-full bg-transparent font-mono text-[15px] tabular-nums text-white placeholder:text-white/30 focus:outline-none disabled:cursor-not-allowed disabled:text-white/30"
               />
             </label>
@@ -263,8 +274,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
+            disabled={calcQty < 1}
             onClick={addToCart}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[14px] font-semibold transition-spec ${
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[14px] font-semibold transition-spec disabled:cursor-not-allowed disabled:opacity-40 ${
               added
                 ? "bg-[#3D8B52] text-white"
                 : "bg-[#E07A22] text-[#111113] hover:bg-[#F08A32]"

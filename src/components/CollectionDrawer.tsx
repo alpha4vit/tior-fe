@@ -45,12 +45,12 @@ export function CollectionDrawer({
       };
 
   return (
-    <div className={`relative rounded-lg border ${tone.box}`}>
+    <div className={`pointer-events-none relative z-20 rounded-lg border ${tone.box}`}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 font-mono text-[13px] tabular-nums transition-spec ${tone.summary}`}
+        className={`pointer-events-auto relative z-20 flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 font-mono text-[13px] tabular-nums transition-spec ${tone.summary}`}
       >
         <span>
           Все коллекции ·{" "}
@@ -73,7 +73,7 @@ export function CollectionDrawer({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE }}
-            className="overflow-hidden"
+            className="pointer-events-auto relative z-20 overflow-hidden"
           >
             <div className="max-h-64 overflow-y-auto border-t border-current/10 px-3 py-2">
               {sections.map((section) => (

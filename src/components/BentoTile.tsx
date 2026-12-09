@@ -173,12 +173,12 @@ export function BentoTile({
       <Link
         href={href}
         aria-label={title}
-        className="absolute inset-0 rounded-2xl"
+        className="absolute inset-0 z-10 rounded-2xl"
       >
         <span className="sr-only">{title}</span>
       </Link>
 
-      <div className="relative flex items-start justify-between gap-3">
+      <div className="pointer-events-none relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3
             className={`text-base font-semibold leading-tight tracking-[-0.01em] sm:text-[20px] sm:leading-[1.25] ${tone.title}`}
@@ -205,7 +205,7 @@ export function BentoTile({
       </div>
 
       {pills.length > 0 && (
-        <nav aria-label={`Подразделы: ${title}`} className="relative mt-4 sm:mt-5">
+        <nav aria-label={`Подразделы: ${title}`} className="pointer-events-none relative mt-4 sm:mt-5">
           <ul className="flex flex-wrap gap-1.5 sm:gap-2">
             {pills.map((pill, i) => (
               <li
@@ -218,7 +218,7 @@ export function BentoTile({
               >
                 <Link
                   href={pill.href}
-                  className={`relative z-10 inline-block rounded-lg border px-2 py-1 font-mono text-[11px] tabular-nums transition-spec duration-150 sm:px-3 sm:py-1.5 sm:text-[13px] ${tone.pill}`}
+                  className={`pointer-events-auto relative z-20 inline-block rounded-lg border px-2 py-1 font-mono text-[11px] tabular-nums transition-spec duration-150 sm:px-3 sm:py-1.5 sm:text-[13px] ${tone.pill}`}
                 >
                   {pill.label}
                 </Link>
@@ -228,7 +228,7 @@ export function BentoTile({
         </nav>
       )}
 
-      {children && <div className="relative mt-auto pt-4">{children}</div>}
+      {children && <div className="pointer-events-none relative mt-auto pt-4">{children}</div>}
     </article>
   );
 }
