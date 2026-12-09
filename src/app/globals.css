@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- DESIGN_SYSTEM.md tokens ---------- */
+/* Default: Dark Monolith (primary brand standard) */
+:root {
+  --bg-canvas: #121214;
+  --bg-surface: #1e1e20;
+  --bg-surface-muted: #28282c;
+  --border-subtle: #2e2e32;
+  --text-primary: #f5f4f0;
+  --text-secondary: #9a999e;
+  --accent-primary: #d47a2a;
+  --accent-hover: #e08b3e;
+  --status-instock: #3d8b52;
+}
+
+/* Alternative: Warm Limestone (archived V1 theme) */
+.light {
+  --bg-canvas: #f5f4f0;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #eceae4;
+  --border-subtle: #e2e0d8;
+  --text-primary: #141416;
+  --text-secondary: #6e6d72;
+  --accent-primary: #c84b31;
+  --accent-hover: #a83b24;
+  --status-instock: #2e6f40;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-text-primary font-sans text-[15px] leading-normal;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular-nums-mono {
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+  }
+  .transition-spec {
+    transition:
+      color 150ms ease-out,
+      border-color 150ms ease-out,
+      background-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
