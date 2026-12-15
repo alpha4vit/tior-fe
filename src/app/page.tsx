@@ -160,7 +160,7 @@ export default function HomePage() {
             description={vorota.description}
             pills={vorota.sections.map((s) => ({ label: s.title, href: s.href }))}
             obsidian
-            image={{ src: "/images/bento/gates.jpeg", alt: "Раздвижные ворота и дом в Минске" }}
+            image={{ src: "/images/bento-gates/sliding.jpeg", alt: "Раздвижные ворота и дом в Минске" }}
             className="col-span-2 md:col-span-2 md:row-span-2 md:min-h-[320px] lg:col-span-2 lg:row-span-1"
           />
         </div>
@@ -169,7 +169,15 @@ export default function HomePage() {
       <footer className="border-t border-white/10 py-6">
         <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-2 px-4 font-mono text-[13px] tabular-nums text-white/40 lg:px-6">
           <span>© 2026 TIOR · Минск, Беларусь</span>
-          <span>Цены в BYN · Наличие обновлено сегодня</span>
+          <span className="flex items-center gap-3">
+            <Link
+              href="/privacy"
+              className="transition-colors hover:text-white/70"
+            >
+              Политика обработки персональных данных
+            </Link>
+            <span>Цены в BYN · Наличие обновлено сегодня</span>
+          </span>
         </div>
       </footer>
     </div>

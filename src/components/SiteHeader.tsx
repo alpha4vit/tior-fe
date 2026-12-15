@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ShoppingCart } from "lucide-react";
 import { SearchBar } from "@/components/SearchBar";
 import { MobileCatalogDrawer } from "@/components/MobileCatalogDrawer";
+import { CartButton } from "@/components/cart/CartButton";
 
 export function SiteHeader({
   variant = "light",
@@ -30,11 +30,6 @@ export function SiteHeader({
     : azure
       ? "text-[#0F172A] hover:text-[#0E7490]"
       : "text-text-primary hover:text-accent";
-  const cartCls = dark
-    ? "bg-[#E07A22] text-[#111113] hover:bg-[#F08A32]"
-    : azure
-      ? "bg-[#0E7490] text-white hover:bg-[#0284C7]"
-      : "bg-[#141416] text-white hover:bg-[#27272A]";
   return (
     <header className={`sticky top-0 z-50 h-16 border-b backdrop-blur-md ${headerCls}`}>
       <div className="mx-auto flex h-full max-w-container items-center gap-4 px-4 lg:px-6">
@@ -69,14 +64,7 @@ export function SiteHeader({
           +375 (29) 123-45-67
         </a>
         <MobileCatalogDrawer variant={variant} />
-        <Link
-          href="/cart"
-          aria-label="Корзина"
-          className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition-spec ${cartCls}`}
-        >
-          <ShoppingCart size={14} strokeWidth={1.5} aria-hidden="true" />
-          <span className="hidden sm:inline">Корзина</span>
-        </Link>
+        <CartButton variant={variant} />
       </div>
     </header>
   );

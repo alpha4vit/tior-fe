@@ -4,9 +4,20 @@
  * (kotlinx.serialization / Jackson field names kept snake_case-compatible).
  */
 
-export type UnitType = "PCS" | "M2";
+export type UnitType = "PCS" | "M2" | "MP";
 
 export type ProductSort = "popular" | "price_asc" | "price_desc";
+
+/** Per-variant spec overrides — every field optional; absent = inherit parent. */
+export interface ProductVariantSpecsDto {
+  dimensions?: string | null;
+  format?: string | null;
+  strengthGrade?: string | null;
+  frostResistance?: string | null;
+  waterAbsorption?: string | null;
+  hollowness?: "Полнотелый" | "Пустотелый" | null;
+  weightKg?: number | null;
+}
 
 export interface ProductVariantDto {
   id: string;
@@ -22,6 +33,10 @@ export interface ProductVariantDto {
   inStock: boolean;
   leadTimeDays?: number;
   imageUrl: string;
+  /** Variant-level spec overrides; merged over `product.specs` by getVariantSpecs */
+  specs?: ProductVariantSpecsDto | null;
+  consumptionPerM2?: number | null;
+  itemsPerPallet?: number | null;
 }
 
 export interface ProductSpecsDto {
@@ -46,10 +61,12 @@ export interface ProductDto {
   subcategorySlug: string;
   title: string;
   brand: string;
+  /** Optional two-line marketing summary shown under the title on cards */
+  shortDescription?: string | null;
   baseUnit: UnitType;
   /** e.g. 51 pcs/m² for 1NF brick, 12.5 pcs/m² for fence blocks */
-  consumptionPerM2?: number;
-  itemsPerPallet?: number;
+  consumptionPerM2?: number | null;
+  itemsPerPallet?: number | null;
   specs: ProductSpecsDto;
   variants: ProductVariantDto[];
 }

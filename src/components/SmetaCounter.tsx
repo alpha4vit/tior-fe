@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { pluralizeRu } from "@/utils/pluralize";
 
 const STORAGE_KEY = "tior-smeta";
 
@@ -20,7 +21,7 @@ export function SmetaCounter() {
     <button
       type="button"
       onClick={add}
-      aria-label={`Смета, позиций: ${count}`}
+      aria-label={`Смета, ${count} ${pluralizeRu(count, ["позиция", "позиции", "позиций"])}`}
       className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-transparent px-3.5 py-2 text-[13px] font-medium text-text-primary transition-spec hover:bg-white"
     >
       Смета

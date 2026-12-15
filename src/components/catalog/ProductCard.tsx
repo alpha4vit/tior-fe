@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
+import { CatalogImage } from "@/components/CatalogImage";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 import type { ProductDto, ProductVariantDto } from "@/types/catalog";
-import { calculateDisplayPrice } from "@/services/catalog-api";
+import { calculateDisplayPrice, getVariantSpecs } from "@/services/catalog-api";
+import { buildCartItem, useCart } from "@/context/CartContext";
 
 function formatByn(value: number): string {
   return `${value.toFixed(2).replace(".", ",")} BYN`;
@@ -20,35 +21,57 @@ interface ProductCardProps {
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const [variantId, setVariantId] = useState(product.variants[0]?.id);
   const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
+  const { items, addItem, updateQuantity } = useCart();
 
   const variant: ProductVariantDto | undefined =
     product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   if (!variant) return null;
 
-  const primaryUnit = product.baseUnit === "M2" ? "/ м²" : "/ шт.";
+  // Live cart quantity for the selected variant (0 = not in cart yet)
+  const cartQty =
+    items.find((i) => i.variantId === variant.id)?.quantity ?? 0;
+  const inCart = cartQty > 0;
+  const stepQty = inCart ? cartQty : qty;
+  const setStepQty = (n: number) => {
+    if (inCart) {
+      updateQuantity(variant.id, Math.max(0, n));
+    } else {
+      setQty(Math.max(1, n));
+    }
+  };
+
+  const resolved = getVariantSpecs(product, variant);
+  const consumption = resolved.consumptionPerM2;
+  const hasConsumption = consumption != null && consumption > 0;
+  const pallets = resolved.itemsPerPallet;
+  const hasPallets = pallets != null && pallets > 0;
+
+  const primaryUnit =
+    product.baseUnit === "M2" ? "/ м²" : product.baseUnit === "MP" ? "/ м.п." : "/ шт.";
   const pricePerM2 =
-    product.baseUnit === "PCS" && product.consumptionPerM2 !== undefined
-      ? calculateDisplayPrice(variant.priceByn, "M2", product.consumptionPerM2)
+    product.baseUnit === "PCS" && hasConsumption
+      ? calculateDisplayPrice(variant.priceByn, "M2", consumption)
       : null;
 
   const specParts = [
-    product.specs.dimensions,
-    product.specs.strengthGrade,
-    product.specs.frostResistance,
+    resolved.specs.dimensions,
+    resolved.specs.strengthGrade,
+    resolved.specs.frostResistance,
   ].filter(Boolean);
 
   const helperParts: string[] = [];
-  if (product.consumptionPerM2 !== undefined && product.baseUnit === "PCS") {
-    helperParts.push(`${product.consumptionPerM2} шт/м²`);
+  if (hasConsumption && product.baseUnit === "PCS") {
+    helperParts.push(`${consumption} шт/м²`);
   }
-  if (product.itemsPerPallet !== undefined) {
-    helperParts.push(`${product.itemsPerPallet} шт/поддон`);
+  if (hasConsumption && product.baseUnit === "MP") {
+    helperParts.push(`${consumption} шт/м.п.`);
+  }
+  if (hasPallets) {
+    helperParts.push(`${pallets} шт/поддон`);
   }
 
   const addToCart = () => {
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1500);
+    addItem(buildCartItem(product, variant), qty);
   };
 
   return (
@@ -58,18 +81,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         type="button"
         onClick={() => onQuickView?.(product)}
         aria-label={`Быстрый просмотр: ${product.title}`}
-        className="relative block aspect-[4/3] w-full shrink-0 cursor-pointer overflow-hidden text-left"
+        className="relative block aspect-[4/3] w-full shrink-0 cursor-pointer overflow-hidden bg-[radial-gradient(circle_at_center,#222226_0%,#111113_100%)] text-left"
       >
-        <Image
+        <CatalogImage
           src={variant.imageUrl}
           alt={`${product.title} — ${variant.colorName}`}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#1A1A1D]/80 via-transparent to-transparent"
         />
         <div className="absolute left-2 top-2 flex items-center gap-1.5 sm:left-3 sm:top-3 sm:gap-2">
           <span
@@ -101,6 +120,11 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         <p className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-white/50 sm:text-[12px]">
           {product.brand} · {variant.colorName} · {variant.surfaceFinish}
         </p>
+        {product.shortDescription && (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-white/60">
+            {product.shortDescription}
+          </p>
+        )}
 
         {/* Swatches */}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
@@ -166,7 +190,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               type="button"
               aria-label="Уменьшить количество"
               whileTap={{ scale: 0.92 }}
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              onClick={() => setStepQty(stepQty - 1)}
               className="px-2.5 py-2 text-white/60 transition-spec hover:text-white"
             >
               <Minus size={13} strokeWidth={1.5} />
@@ -175,13 +199,13 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               aria-live="polite"
               className="w-8 text-center font-mono text-[13px] tabular-nums text-white"
             >
-              {qty}
+              {stepQty}
             </span>
             <motion.button
               type="button"
               aria-label="Увеличить количество"
               whileTap={{ scale: 0.92 }}
-              onClick={() => setQty((q) => q + 1)}
+              onClick={() => setStepQty(stepQty + 1)}
               className="px-2.5 py-2 text-white/60 transition-spec hover:text-white"
             >
               <Plus size={13} strokeWidth={1.5} />
@@ -192,20 +216,20 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             whileTap={{ scale: 0.97 }}
             onClick={addToCart}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-spec ${
-              added
+              inCart
                 ? "bg-[#3D8B52] text-white"
                 : "bg-[#E07A22] text-[#111113] hover:bg-[#F08A32]"
             }`}
           >
             <ShoppingCart size={14} strokeWidth={1.5} aria-hidden="true" />
-            {added ? "Добавлено" : "В корзину"}
+            {inCart ? "В корзине" : "В корзину"}
           </motion.button>
         </div>
 
         {/* CTA — mobile: compact full-width button → inline stepper after add */}
         <div className="mt-2 sm:hidden">
           <AnimatePresence mode="wait" initial={false}>
-            {added ? (
+            {inCart ? (
               <motion.div
                 key="stepper"
                 role="group"
@@ -214,29 +238,30 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between rounded-lg border border-[#3D8B52]/50 bg-[#3D8B52]/15 px-1 py-1"
+                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#3D8B52]/50 bg-[#3D8B52]/15 px-1"
               >
                 <motion.button
                   type="button"
                   aria-label="Уменьшить количество"
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-white/70 transition-spec hover:text-white"
+                  onClick={() => setStepQty(stepQty - 1)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-white/70 transition-spec hover:text-white"
                 >
                   <Minus size={12} strokeWidth={1.5} />
                 </motion.button>
                 <span
                   aria-live="polite"
-                  className="font-mono text-[12px] tabular-nums text-white"
+                  className="whitespace-nowrap text-center font-mono text-xs tabular-nums text-white sm:text-sm"
                 >
-                  {qty} шт · добавлено
+                  {stepQty} шт
+                  <span className="hidden sm:inline"> · в корзине</span>
                 </span>
                 <motion.button
                   type="button"
                   aria-label="Увеличить количество"
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => setQty((q) => q + 1)}
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-white/70 transition-spec hover:text-white"
+                  onClick={() => setStepQty(stepQty + 1)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-white/70 transition-spec hover:text-white"
                 >
                   <Plus size={12} strokeWidth={1.5} />
                 </motion.button>
@@ -251,7 +276,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#E07A22] px-2 text-[12px] font-semibold text-[#111113] transition-spec hover:bg-[#F08A32]"
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#E07A22] px-2 text-[12px] font-semibold text-[#111113] transition-spec hover:bg-[#F08A32]"
               >
                 <ShoppingCart size={13} strokeWidth={1.5} aria-hidden="true" />
                 В корзину

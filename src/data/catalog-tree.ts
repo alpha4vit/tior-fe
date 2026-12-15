@@ -59,6 +59,34 @@ export const CATALOG_TREE: CatalogCategory[] = [
         ],
       },
       {
+        title: "ШТАКЕТНИК",
+        href: "/catalog/zabory/shtaketnik",
+        collections: [
+          { label: "Европланка", href: "/catalog/zabory/shtaketnik/evroplanka" },
+          { label: "М-трапеция", href: "/catalog/zabory/shtaketnik/m-trapetsiya" },
+          { label: "К-трапеция", href: "/catalog/zabory/shtaketnik/k-trapetsiya" },
+          { label: "PrintDesign под дерево", href: "/catalog/zabory/shtaketnik/print-design" },
+        ],
+      },
+      {
+        title: "3D / 2D-ЕВРОЗАБОР",
+        href: "/catalog/zabory/3d-setka",
+        collections: [
+          { label: "3D-панель 4 мм", href: "/catalog/zabory/3d-setka/panel-4mm" },
+          { label: "3D-панель 5 мм", href: "/catalog/zabory/3d-setka/panel-5mm" },
+          { label: "2D-панель 6/5/6", href: "/catalog/zabory/3d-setka/panel-2d" },
+        ],
+      },
+      {
+        title: "НА КИРПИЧНЫХ И БЛОЧНЫХ СТОЛБАХ",
+        href: "/catalog/zabory/kombinirovannye",
+        collections: [
+          { label: "С ленточным фундаментом", href: "/catalog/zabory/kombinirovannye/lentochnyj-fundament" },
+          { label: "Столбы T-блок / ROCK", href: "/catalog/zabory/kombinirovannye/t-blok-rock" },
+          { label: "С парапетами", href: "/catalog/zabory/kombinirovannye/parapety" },
+        ],
+      },
+      {
         title: "GLASSsteel",
         href: "/catalog/zabory/glasssteel",
         collections: [
@@ -185,7 +213,7 @@ export const CATALOG_TREE: CatalogCategory[] = [
     title: "Ворота и калитки",
     shortTitle: "Ворота и калитки",
     description:
-      "Откатные, распашные, встречные и секционные ворота, рольворота и комплекты.",
+      "Откатные, распашные и секционные ворота, рольворота и комплекты.",
     href: "/catalog/vorota-i-kalitki",
     sections: [
       {
@@ -206,14 +234,6 @@ export const CATALOG_TREE: CatalogCategory[] = [
           { label: "Распашные с калиткой", href: "/catalog/vorota-i-kalitki/raspashnye/s-kalitkoy" },
           { label: "Распашные с автоматикой", href: "/catalog/vorota-i-kalitki/raspashnye/s-avtomatikoy" },
           { label: "Распашные кованые", href: "/catalog/vorota-i-kalitki/raspashnye/kovanye" },
-        ],
-      },
-      {
-        title: "Встречные ворота",
-        href: "/catalog/vorota-i-kalitki/vstrechnye",
-        collections: [
-          { label: "Встречные ворота", href: "/catalog/vorota-i-kalitki/vstrechnye/vorota" },
-          { label: "Встречная калитка", href: "/catalog/vorota-i-kalitki/vstrechnye/kalitka" },
         ],
       },
       {

@@ -7,21 +7,26 @@ import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { X } from "lucide-react";
 import type { ProductDto } from "@/types/catalog";
 import { ProductDetailView } from "./ProductDetailView";
+import { useCart } from "@/context/CartContext";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface ProductQuickViewDrawerProps {
   product: ProductDto | null;
+  /** Pre-selected variant id (e.g. from a cart item). */
+  initialVariantId?: string;
   onClose: () => void;
 }
 
 export function ProductQuickViewDrawer({
   product,
+  initialVariantId,
   onClose,
 }: ProductQuickViewDrawerProps) {
   const [mounted, setMounted] = useState(false);
   const dragControls = useDragControls();
   const pathname = usePathname();
+  const { openCart } = useCart();
   const lastProduct = useRef<ProductDto | null>(null);
 
   if (product) lastProduct.current = product;
@@ -106,7 +111,15 @@ export function ProductQuickViewDrawer({
 
             {/* Content */}
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:overflow-hidden">
-              <ProductDetailView key={shownProduct.id} product={shownProduct} />
+              <ProductDetailView
+                key={`${shownProduct.id}:${initialVariantId ?? ""}`}
+                product={shownProduct}
+                initialVariantId={initialVariantId}
+                onAdded={() => {
+                  onClose();
+                  openCart();
+                }}
+              />
             </div>
           </motion.div>
         </motion.div>

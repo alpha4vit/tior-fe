@@ -4,9 +4,12 @@ import { CATALOG_TREE } from "@/data/catalog-tree";
 import { getCatalogProducts } from "@/services/catalog-api";
 import { CatalogHeader } from "@/components/catalog/CatalogHeader";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
-
-// Sections still under construction — render the custom 404 page
-const UNDER_CONSTRUCTION = ["zabory", "vorota-i-kalitki", "proflist-i-setka"];
+import { GatesCatalogView } from "@/components/gates/GatesCatalogView";
+import { GatesJsonLd } from "@/components/gates/GatesJsonLd";
+import { gatesSubcategoryMetadata } from "@/data/gates-seo";
+import { FencesCatalogView } from "@/components/fences/FencesCatalogView";
+import { FencesJsonLd } from "@/components/fences/FencesJsonLd";
+import { fencesSubcategoryMetadata } from "@/data/fences-seo";
 
 interface Props {
   params: Promise<{ category: string; subcategory: string }>;
@@ -25,6 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, subcategory } = await params;
   const found = findSection(category, subcategory);
   if (!found) return {};
+  if (category === "vorota-i-kalitki") {
+    return gatesSubcategoryMetadata(subcategory);
+  }
+  if (category === "zabory") {
+    return fencesSubcategoryMetadata(subcategory);
+  }
   return {
     title: `${found.section.title} — ${found.cat.title} | TIOR Каталог`,
     description: found.cat.description,
@@ -33,10 +42,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SubcategoryPage({ params }: Props) {
   const { category, subcategory } = await params;
-  if (UNDER_CONSTRUCTION.includes(category)) notFound();
   const found = findSection(category, subcategory);
   if (!found) notFound();
   const { cat, section } = found;
+
+  if (category === "vorota-i-kalitki") {
+    return (
+      <>
+        <GatesJsonLd />
+        <GatesCatalogView activeSlug={subcategory} />
+      </>
+    );
+  }
+
+  if (category === "zabory") {
+    return (
+      <>
+        <FencesJsonLd />
+        <FencesCatalogView activeSlug={subcategory} />
+      </>
+    );
+  }
 
   const sectionSlug = section.href.split("/").pop()!;
   const data = await getCatalogProducts({

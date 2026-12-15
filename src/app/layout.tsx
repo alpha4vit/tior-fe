@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Onest, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { CartProvider } from "@/context/CartContext";
+import { QuickViewProvider } from "@/context/QuickViewContext";
 
 const onest = Onest({
   subsets: ["cyrillic", "latin"],
@@ -49,7 +51,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ru" className={`${onest.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <CartProvider>
+          <QuickViewProvider>{children}</QuickViewProvider>
+        </CartProvider>
+      </body>
     </html>
   );
 }

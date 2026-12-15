@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { motion } from "framer-motion";
+import { CatalogImage } from "@/components/CatalogImage";
 import { ShoppingCart } from "lucide-react";
 import type { ProductDto, ProductVariantDto } from "@/types/catalog";
-import { calculateDisplayPrice } from "@/services/catalog-api";
+import { calculateDisplayPrice, getVariantSpecs } from "@/services/catalog-api";
+import { buildCartItem, useCart } from "@/context/CartContext";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -15,33 +16,48 @@ function formatByn(value: number): string {
 
 interface ProductDetailViewProps {
   product: ProductDto;
+  /** Pre-selected variant id (e.g. opened from a cart item). */
+  initialVariantId?: string;
+  /** Called after a successful add-to-cart (e.g. close sheet + open cart). */
+  onAdded?: () => void;
 }
 
-export function ProductDetailView({ product }: ProductDetailViewProps) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id);
-  const [areaStr, setAreaStr] = useState(() => {
-    if (product.baseUnit === "M2") return "1";
-    return product.consumptionPerM2 !== undefined
-      ? (1 / product.consumptionPerM2).toFixed(2)
-      : "";
-  });
-  const [pcsStr, setPcsStr] = useState(() =>
-    product.baseUnit === "M2"
-      ? product.consumptionPerM2 !== undefined
-        ? String(Math.ceil(product.consumptionPerM2))
-        : ""
-      : "1"
+export function ProductDetailView({ product, initialVariantId, onAdded }: ProductDetailViewProps) {
+  const { addItem } = useCart();
+  const [variantId, setVariantId] = useState(() =>
+    initialVariantId && product.variants.some((v) => v.id === initialVariantId)
+      ? initialVariantId
+      : product.variants[0]?.id
   );
+  const [areaStr, setAreaStr] = useState(() => {
+    if (product.baseUnit === "M2" || product.baseUnit === "MP") return "1";
+    const rate = product.consumptionPerM2;
+    return rate != null && rate > 0 ? (1 / rate).toFixed(2) : "";
+  });
+  const [pcsStr, setPcsStr] = useState(() => {
+    const rate = product.consumptionPerM2;
+    return product.baseUnit === "M2" || product.baseUnit === "MP"
+      ? rate != null && rate > 0
+        ? String(Math.ceil(rate))
+        : ""
+      : "1";
+  });
   const [added, setAdded] = useState(false);
 
   const variant: ProductVariantDto | undefined =
     product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   if (!variant) return null;
 
+  const resolved = getVariantSpecs(product, variant);
   const isPerM2 = product.baseUnit === "M2";
+  const isPerMp = product.baseUnit === "MP";
+  const isPerUnit = isPerM2 || isPerMp;
+  const unitLabel = isPerMp ? "м.п." : "м²";
 
   // Bidirectional area ↔ pieces sync
-  const rate = product.consumptionPerM2;
+  const rate = resolved.consumptionPerM2;
+  const hasRate = rate != null && rate > 0;
+  const hasAreaCalc = hasRate;
   const area = Math.max(0, Number(areaStr.replace(",", ".")) || 0);
   const pcs = Math.max(0, Math.floor(Number(pcsStr) || 0));
 
@@ -52,7 +68,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       return;
     }
     const m2 = Number(raw.replace(",", "."));
-    if (rate !== undefined && !Number.isNaN(m2)) {
+    if (rate != null && rate > 0 && !Number.isNaN(m2)) {
       setPcsStr(String(Math.ceil(m2 * rate)));
     }
   };
@@ -64,46 +80,50 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       return;
     }
     const n = Number(raw);
-    if (rate !== undefined && !Number.isNaN(n)) {
+    if (rate != null && rate > 0 && !Number.isNaN(n)) {
       setAreaStr((n / rate).toFixed(2));
     }
   };
 
+  const palletsPerUnit = resolved.itemsPerPallet;
   const pallets =
-    product.itemsPerPallet !== undefined && pcs > 0
-      ? Math.ceil(pcs / product.itemsPerPallet)
+    palletsPerUnit != null && palletsPerUnit > 0 && pcs > 0
+      ? Math.ceil(pcs / palletsPerUnit)
       : 0;
   const weightT =
-    pcs > 0 ? ((pcs * product.specs.weightKg) / 1000).toFixed(2) : "0.00";
+    pcs > 0 ? ((pcs * resolved.specs.weightKg) / 1000).toFixed(2) : "0.00";
 
-  const calcQty = isPerM2 ? area : pcs;
-  const totalPrice = isPerM2
+  const calcQty = isPerUnit ? area : pcs;
+  const totalPrice = isPerUnit
     ? calculateDisplayPrice(variant.priceByn, "M2") * area
-    : calculateDisplayPrice(variant.priceByn, "PCS", product.consumptionPerM2) * pcs;
+    : calculateDisplayPrice(variant.priceByn, "PCS", resolved.consumptionPerM2) * pcs;
 
   const specRows: [string, string][] = [
-    ["Размер", product.specs.dimensions],
-    ["Формат", product.specs.format ?? "—"],
-    ["Марка прочности", product.specs.strengthGrade ?? "—"],
-    ["Морозостойкость", product.specs.frostResistance ?? "—"],
-    ["Водопоглощение", product.specs.waterAbsorption ?? "—"],
-    ["Пустотность", product.specs.hollowness ?? "—"],
-    ["Вес 1 шт.", `${product.specs.weightKg} кг`],
-    ["Штук в поддоне", product.itemsPerPallet?.toString() ?? "—"],
-    ["Расход на м²", product.consumptionPerM2 ? `${product.consumptionPerM2} шт` : "—"],
+    ["Размер", resolved.specs.dimensions],
+    ["Формат", resolved.specs.format ?? "—"],
+    ["Марка прочности", resolved.specs.strengthGrade ?? "—"],
+    ["Морозостойкость", resolved.specs.frostResistance ?? "—"],
+    ["Водопоглощение", resolved.specs.waterAbsorption ?? "—"],
+    ["Пустотность", resolved.specs.hollowness ?? "—"],
+    ["Вес 1 шт.", `${resolved.specs.weightKg} кг`],
+    ["Штук в поддоне", resolved.itemsPerPallet?.toString() ?? "—"],
+    ["Расход на " + unitLabel, resolved.consumptionPerM2 ? `${resolved.consumptionPerM2} шт` : "—"],
   ];
 
   const addToCart = () => {
+    if (calcQty < 1) return;
+    addItem(buildCartItem(product, variant), Math.round(calcQty * 100) / 100);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1500);
+    onAdded?.();
   };
 
   return (
     <div className="flex flex-col md:grid md:h-full md:grid-cols-2">
       {/* Visual column — top on mobile, right half on desktop */}
       <div className="order-1 md:order-2 md:h-full">
-        <div className="relative mx-3 h-64 overflow-hidden rounded-2xl bg-[#111113] md:mx-0 md:h-full md:rounded-none md:rounded-tr-3xl">
-          <Image
+        <div className="relative mx-3 h-64 overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_center,#222226_0%,#111113_100%)] md:mx-0 md:h-full md:rounded-none md:rounded-tr-3xl">
+          <CatalogImage
             src={variant.imageUrl}
             alt={`${product.title} — ${variant.colorName}`}
             fill
@@ -181,16 +201,23 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
           {/* Synchronized inputs */}
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="block rounded-xl border border-white/15 bg-[#111113] p-3 transition-spec focus-within:border-[#E07A22]">
+            <label
+              className={`block rounded-xl border border-white/15 bg-[#111113] p-3 transition-spec ${
+                hasAreaCalc
+                  ? "focus-within:border-[#E07A22]"
+                  : "opacity-40 cursor-not-allowed pointer-events-none"
+              }`}
+            >
               <span className="block font-mono text-[11px] uppercase tracking-wider text-white/50">
-                Площадь, м²
+                {isPerMp ? "Длина, м.п." : "Площадь, м²"}
               </span>
               <input
                 type="text"
                 inputMode="decimal"
-                value={areaStr}
+                value={hasAreaCalc ? areaStr : "—"}
                 onChange={(e) => onAreaChange(e.target.value)}
-                placeholder="0.00"
+                placeholder={hasAreaCalc ? "0.00" : "—"}
+                disabled={!hasAreaCalc}
                 className="mt-1 w-full bg-transparent font-mono text-[15px] tabular-nums text-white placeholder:text-white/30 focus:outline-none"
               />
             </label>
@@ -204,7 +231,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 value={pcsStr}
                 onChange={(e) => onPcsChange(e.target.value.replace(/[^\d]/g, ""))}
                 placeholder="0"
-                disabled={isPerM2 && rate === undefined}
+                disabled={isPerUnit && !hasRate}
                 className="mt-1 w-full bg-transparent font-mono text-[15px] tabular-nums text-white placeholder:text-white/30 focus:outline-none disabled:cursor-not-allowed disabled:text-white/30"
               />
             </label>
@@ -229,10 +256,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               </span>
             </div>
           </div>
-          {product.consumptionPerM2 !== undefined && (
+          {hasRate && (
             <p className="mt-2 font-mono text-[11px] tabular-nums text-white/40">
-              Расход: {product.consumptionPerM2} шт/м²
-              {product.itemsPerPallet ? ` · ${product.itemsPerPallet} шт/поддон` : ""}
+              Расход: {rate} шт/{unitLabel}
+              {resolved.itemsPerPallet ? ` · ${resolved.itemsPerPallet} шт/поддон` : ""}
             </p>
           )}
         </div>
@@ -262,7 +289,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p className="font-mono text-[11px] uppercase tracking-wide text-white/40">
-              Итого · {calcQty} {isPerM2 ? "м²" : "шт."}
+              Итого · {calcQty} {isPerUnit ? unitLabel : "шт."}
             </p>
             <p
               aria-live="polite"

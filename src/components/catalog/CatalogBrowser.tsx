@@ -11,8 +11,9 @@ import type {
 } from "@/types/catalog";
 import { getCatalogProducts } from "@/services/catalog-api";
 import { ProductCard } from "./ProductCard";
-import { ProductQuickViewDrawer } from "@/components/product/ProductQuickViewDrawer";
 import { FilterSidebar, EMPTY_FILTERS, type CatalogFilters } from "./FilterSidebar";
+import { useQuickView } from "@/context/QuickViewContext";
+import { pluralizeRu } from "@/utils/pluralize";
 
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: "popular", label: "По популярности" },
@@ -54,7 +55,7 @@ export function CatalogBrowser({
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [quickView, setQuickView] = useState<ProductDto | null>(null);
+  const { openQuickView } = useQuickView();
 
   const query: CatalogQueryParams = useMemo(
     () => ({
@@ -170,7 +171,8 @@ export function CatalogBrowser({
           aria-live="polite"
           className="hidden font-mono text-[12px] tabular-nums text-white/50 lg:inline"
         >
-          {data.totalElements} позиций
+          {data.totalElements}{" "}
+          {pluralizeRu(data.totalElements, ["позиция", "позиции", "позиций"])}
         </span>
       </div>
 
@@ -244,7 +246,7 @@ export function CatalogBrowser({
                 <motion.div key={product.id} variants={cardVariants}>
                   <ProductCard
                     product={product}
-                    onQuickView={setQuickView}
+                    onQuickView={openQuickView}
                   />
                 </motion.div>
               ))}
@@ -284,8 +286,6 @@ export function CatalogBrowser({
           )}
         </div>
       </div>
-
-      <ProductQuickViewDrawer product={quickView} onClose={() => setQuickView(null)} />
     </div>
   );
 }
