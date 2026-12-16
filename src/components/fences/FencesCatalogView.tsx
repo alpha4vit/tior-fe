@@ -107,7 +107,7 @@ function HeroTile({
             {system.pillTag}
           </span>
         )}
-        <h3 className="mt-1.5 text-xl font-bold text-white sm:mt-2 sm:text-2xl lg:text-3xl">
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight leading-snug text-white sm:mt-2 sm:text-xl lg:text-2xl">
           {system.title}
         </h3>
 
@@ -192,7 +192,7 @@ function WideTile({
             {system.pillTag}
           </span>
         )}
-        <h3 className="mt-1.5 text-lg font-bold text-white sm:text-xl">{system.title}</h3>
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight leading-snug text-white sm:text-xl lg:text-2xl">{system.title}</h3>
         <dl className="mt-2 hidden flex-wrap gap-x-5 gap-y-1.5 sm:flex">
           {system.specs.slice(0, 4).map(([label, value]) => (
             <div key={label}>
@@ -260,7 +260,7 @@ function CompactTile({
             {system.tag}
           </span>
         )}
-        <h3 className="mt-1.5 text-[14px] font-semibold leading-tight text-white sm:mt-2 sm:text-[15px]">
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight leading-snug text-white sm:mt-2 sm:text-xl lg:text-2xl">
           {system.title}
         </h3>
         {system.compactSpecs && (
@@ -310,7 +310,7 @@ function QuoteTile({ onQuote, orderCls = "" }: { onQuote: () => void; orderCls?:
         TIOR · Заявка
       </span>
       <span>
-        <span className="block text-[13px] font-bold leading-tight text-white sm:text-sm">
+        <span className="block text-lg font-bold tracking-tight leading-snug text-white sm:text-xl lg:text-2xl">
           Бесплатный замер
         </span>
         <span className="mt-1 block text-[11.5px] leading-snug text-white/75">
@@ -362,7 +362,7 @@ function BannerTile({
           <span className="font-mono text-[10px] uppercase tracking-wider text-[#E07A22]">
             {system.tag}
           </span>
-          <h3 className="mt-1 text-lg font-bold text-white lg:text-xl">
+          <h3 className="mt-1 text-lg font-bold tracking-tight leading-snug text-white sm:text-xl lg:text-2xl">
             Заборы на кирпичных и блочных столбах
           </h3>
           <p className="mt-1 hidden max-w-xl text-[12.5px] leading-relaxed text-white/55 sm:block">

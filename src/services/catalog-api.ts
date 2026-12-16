@@ -27,7 +27,7 @@ function resolveImageUrl(url: string): string {
   if (!url.startsWith("/")) return url;
   const resolved = `${API_BASE}${url}`;
   // Blob images are regenerated in place — bust browser/optimizer caches.
-  return url.startsWith("/api/v1/catalog/images/") ? `${resolved}?v=7` : resolved;
+  return url.startsWith("/api/v1/catalog/images/") ? `${resolved}?v=8` : resolved;
 }
 
 function resolveProductImages(product: ProductDto): ProductDto {
