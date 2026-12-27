@@ -154,3 +154,114 @@ export function getVariantSpecs(
     itemsPerPallet: variant.itemsPerPallet ?? product.itemsPerPallet ?? null,
   };
 }
+
+/** Size labels present on the product's variants, sorted smallest → largest. */
+export function productSizeOptions(product: ProductDto): string[] {
+  const labels = product.variants
+    .map((v) => v.sizeLabel ?? null)
+    .filter((s): s is string => s != null);
+  return sortSizeLabels(labels);
+}
+
+/** True when variants differ by size (типоразмер), not just colour. */
+export function isSizeVariantProduct(product: ProductDto): boolean {
+  // Штакетник variants carry profile width in dimensions — that's a spec,
+  // not a типоразмер selector (ПОКРЫТИЕ chips instead).
+  if (product.subcategorySlug?.startsWith("shtaketnik")) return false;
+  return productSizeOptions(product).length > 1;
+}
+
+/**
+ * Штакетник/жалюзи/ранчо variants differ by coating — renders a «ПОКРЫТИЕ»
+ * chip selector instead of colour swatches. Size-variant products
+ * (STRONG/PRINTmittal/Т rancho sizes) keep their типоразмер pills.
+ */
+export function isCoatingVariantProduct(product: ProductDto): boolean {
+  const sub = product.subcategorySlug ?? "";
+  const coatingSub =
+    sub.startsWith("shtaketnik") ||
+    sub.startsWith("zhalyuzi") ||
+    sub.startsWith("rancho");
+  return coatingSub && product.variants.length > 1 && !isSizeVariantProduct(product);
+}
+
+/** Size labels sorted numerically (20 before 40 before 80…). */
+function sortSizeLabels(labels: string[]): string[] {
+  return [...labels].sort((a, b) => {
+    const na = Number(a.replace(/\D/g, "") || "0");
+    const nb = Number(b.replace(/\D/g, "") || "0");
+    return na - nb || a.localeCompare(b);
+  });
+}
+
+/** True when a variant is a custom-length «цена по запросу» position. */
+export function isCustomLengthSize(variant: ProductVariantDto): boolean {
+  return variant.onRequest === true;
+}
+
+/** Alias kept for callers that name it after the variant concept. */
+export const isCustomLengthVariant = isCustomLengthSize;
+
+/** Variant's size label (типоразмер), or null when not a size variant. */
+export function variantSizeLabel(variant: ProductVariantDto): string | null {
+  return variant.sizeLabel ?? null;
+}
+
+/** First standard fixed-price variant — never an on-request custom-size one. */
+export function defaultVariant(
+  product: ProductDto
+): ProductVariantDto | undefined {
+  return (
+    product.variants.find((v) => !isCustomLengthSize(v)) ??
+    product.variants[0]
+  );
+}
+
+/** Concrete finish groups used instead of colour names («Серый»/«FreeColor»). */
+export const FINISH_LABELS: Record<string, string> = {
+  Серый: "Серый",
+  FreeColor: "FreeColor",
+};
+
+/** Preferred display order for the finish segmented control. */
+export const FINISH_ORDER = ["Серый", "FreeColor"] as const;
+
+export function finishLabel(name: string): string {
+  return FINISH_LABELS[name] ?? name;
+}
+
+/** True when a size-variant product's variants are tagged with concrete
+ * finishes («Серый»/«FreeColor») instead of real colours — renders the
+ * 2-level ИСПОЛНЕНИЕ → ТИПОРАЗМЕР selector. */
+export function isFinishSelectorProduct(product: ProductDto): boolean {
+  if (!isSizeVariantProduct(product)) return false;
+  const names = new Set(product.variants.map((v) => v.colorName));
+  return names.size > 1 && [...names].every((n) => n in FINISH_LABELS);
+}
+
+/** Finish names present on the product, in canonical order. */
+export function productFinishOptions(product: ProductDto): string[] {
+  const present = new Set(product.variants.map((v) => v.colorName));
+  return FINISH_ORDER.filter((f) => present.has(f));
+}
+
+/** Size labels available within one finish group, sorted smallest → largest. */
+export function finishSizeOptions(
+  product: ProductDto,
+  finish: string
+): string[] {
+  return sortSizeLabels(
+    product.variants
+      .filter((v) => v.colorName === finish)
+      .map((v) => variantSizeLabel(v))
+      .filter((s): s is string => s != null)
+  );
+}
+
+/** Lowest fixed price across variants (on-request variants excluded). */
+export function productMinPriceByn(product: ProductDto): number | null {
+  const prices = product.variants
+    .filter((v) => v.onRequest !== true && v.priceByn > 0)
+    .map((v) => v.priceByn);
+  return prices.length ? Math.min(...prices) : null;
+}

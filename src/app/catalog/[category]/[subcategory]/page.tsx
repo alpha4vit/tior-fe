@@ -13,6 +13,7 @@ import { fencesSubcategoryMetadata } from "@/data/fences-seo";
 
 interface Props {
   params: Promise<{ category: string; subcategory: string }>;
+  searchParams: Promise<{ category?: string }>;
 }
 
 function findSection(categorySlug: string, sectionSlug: string) {
@@ -40,11 +41,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SubcategoryPage({ params }: Props) {
+export default async function SubcategoryPage({ params, searchParams }: Props) {
   const { category, subcategory } = await params;
   const found = findSection(category, subcategory);
   if (!found) notFound();
   const { cat, section } = found;
+  const { category: granular } = await searchParams;
 
   if (category === "vorota-i-kalitki") {
     return (
@@ -56,6 +58,38 @@ export default async function SubcategoryPage({ params }: Props) {
   }
 
   if (category === "zabory") {
+    // Забор Ранчо — purchasable collections (BYN / м²) in the standard
+    // catalog: STRONG / Ю / PRINTmittal / Т / GLASSsteel.
+    // ?category=<collection> drills into one collection.
+    if (subcategory === "rancho") {
+      const RANCHO_COLLECTIONS = new Set([
+        "strong",
+        "yu",
+        "printmittal",
+        "t",
+        "glasssteel",
+      ]);
+      const profileSub =
+        granular && RANCHO_COLLECTIONS.has(granular)
+          ? `rancho/${granular}`
+          : "rancho";
+      const data = await getCatalogProducts({
+        categorySlug: "zabory",
+        subcategorySlug: profileSub,
+        size: 12,
+      });
+      return (
+        <main className="mx-auto max-w-container px-4 pb-10 lg:px-6">
+          <CatalogHeader category={cat} section={section} />
+          <CatalogBrowser
+            key={profileSub}
+            categorySlug="zabory"
+            subcategorySlug={profileSub}
+            initialData={data}
+          />
+        </main>
+      );
+    }
     return (
       <>
         <FencesJsonLd />

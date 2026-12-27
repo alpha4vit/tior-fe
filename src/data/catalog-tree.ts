@@ -31,11 +31,11 @@ export const CATALOG_TREE: CatalogCategory[] = [
         title: "РАНЧО",
         href: "/catalog/zabory/rancho",
         collections: [
-          { label: "Ранчо с деревянным штакетником", href: "/catalog/zabory/rancho/standart" },
-          { label: "Ранчо с профлистом", href: "/catalog/zabory/rancho/proflist" },
-          { label: "Ранчо с кирпичными столбами", href: "/catalog/zabory/rancho/kirpichnye-stolby" },
-          { label: "Ранчо с коваными вставками", href: "/catalog/zabory/rancho/kovka" },
-          { label: "Ранчо под ключ", href: "/catalog/zabory/rancho/pod-klyuch" },
+          { label: "STRONG-коллекция", href: "/catalog/zabory/rancho?category=strong" },
+          { label: "Ю-коллекция", href: "/catalog/zabory/rancho?category=yu" },
+          { label: "PRINTmittal", href: "/catalog/zabory/rancho?category=printmittal" },
+          { label: "Т-коллекция", href: "/catalog/zabory/rancho?category=t" },
+          { label: "GLASSsteel", href: "/catalog/zabory/rancho?category=glasssteel" },
         ],
       },
       {
