@@ -458,12 +458,6 @@ export function FencesCatalogView({ activeSlug }: FencesCatalogViewProps) {
           <ChevronRight size={11} aria-hidden="true" />
           <span className="text-white/70">Заборы и ограждения</span>
         </nav>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E07A22]/40 bg-[#E07A22]/10 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-[#E07A22]">
-            <BadgeCheck size={13} aria-hidden="true" />
-            Индивидуальное производство · Монтаж по Минску и РБ
-          </span>
-        </div>
         <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white lg:text-4xl">
