@@ -66,15 +66,16 @@ export function AdminLogin() {
             onChange={(event) => setPassword(event.target.value)}
             autoFocus
             autoComplete="current-password"
-            className="w-full rounded-lg border border-white/10 bg-[#111113] py-2.5 pl-3 pr-10 text-base text-white placeholder:text-white/25 focus:border-[#E07A22] focus:outline-none sm:text-sm"
+            className="w-full rounded-lg border border-white/10 bg-[#111113] py-2.5 pl-3 pr-11 text-base text-white placeholder:text-white/25 focus:border-[#E07A22] focus:outline-none sm:text-sm"
             placeholder="••••••••"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
+            onPointerDown={(event) => event.preventDefault()}
             aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
             aria-pressed={showPassword}
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-white/40 transition-colors hover:text-white/80"
+            className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 touch-manipulation select-none items-center justify-center rounded-md text-white/40 transition-colors hover:text-white/80 active:text-white/80"
           >
             {showPassword ? (
               <EyeOff size={15} strokeWidth={1.5} aria-hidden="true" />
