@@ -132,18 +132,6 @@ export function HeroStage() {
             "radial-gradient(70% 34% at 50% 24%, rgba(224,122,34,0.34) 0%, rgba(224,122,34,0.11) 45%, rgba(8,8,10,0) 78%), radial-gradient(60% 30% at 20% 10%, rgba(86,104,146,0.12) 0%, rgba(8,8,10,0) 70%), linear-gradient(180deg, #08080a 0%, #070709 55%, #08080a 100%)",
         }}
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 opacity-70"
-        style={{
-          ...blueprintGrid,
-          maskImage:
-            "radial-gradient(75% 70% at 68% 46%, black 0%, rgba(0,0,0,0.5) 45%, transparent 82%)",
-          WebkitMaskImage:
-            "radial-gradient(75% 70% at 68% 46%, black 0%, rgba(0,0,0,0.5) 45%, transparent 82%)",
-        }}
-      />
-
       {/* WebGL stage (canvas is created per mount). */}
       <div
         ref={stageRef}
@@ -151,6 +139,19 @@ export function HeroStage() {
         className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-700 ease-out ${
           ready ? "opacity-100" : "opacity-0"
         }`}
+      />
+
+      {/* Blueprint grid floats above the opaque WebGL stage to keep the drafting texture. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] opacity-70"
+        style={{
+          ...blueprintGrid,
+          maskImage:
+            "radial-gradient(75% 70% at 68% 46%, black 0%, rgba(0,0,0,0.5) 45%, transparent 82%)",
+          WebkitMaskImage:
+            "radial-gradient(75% 70% at 68% 46%, black 0%, rgba(0,0,0,0.5) 45%, transparent 82%)",
+        }}
       />
 
       {/* Readability & blend overlays. */}

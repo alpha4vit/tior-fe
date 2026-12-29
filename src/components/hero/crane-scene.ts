@@ -170,31 +170,188 @@ function addBox(
 /*  Procedural textures                                                        */
 /* -------------------------------------------------------------------------- */
 
-function makeGlowTexture(): THREE.CanvasTexture {
+/**
+ * Radial glow sprite map generated analytically into a DataTexture.
+ *
+ * A 2D canvas radial gradient is stored premultiplied and then un-premultiplied
+ * on WebGL upload; on iOS WebKit that low-alpha path amplifies per-channel
+ * quantization into visible dark/coloured specks on the additive halo sprite.
+ * Feeding exact RGBA bytes avoids the canvas/premultiply pipeline entirely.
+ */
+function makeGlowTexture(): THREE.DataTexture {
   const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const gradient = ctx.createRadialGradient(
-      size / 2,
-      size / 2,
-      0,
-      size / 2,
-      size / 2,
-      size / 2
-    );
-    gradient.addColorStop(0, "rgba(255,255,255,1)");
-    gradient.addColorStop(0.18, "rgba(255,255,255,0.82)");
-    gradient.addColorStop(0.42, "rgba(255,255,255,0.3)");
-    gradient.addColorStop(0.72, "rgba(255,255,255,0.07)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, size, size);
+  const data = new Uint8Array(size * size * 4);
+  const stops: Array<[number, number]> = [
+    [0, 1],
+    [0.18, 0.82],
+    [0.42, 0.3],
+    [0.72, 0.07],
+    [1, 0],
+  ];
+  const half = size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x + 0.5 - half) / half;
+      const dy = (y + 0.5 - half) / half;
+      const r = Math.min(Math.sqrt(dx * dx + dy * dy), 1);
+      let alpha = 0;
+      for (let i = 1; i < stops.length; i++) {
+        const [r1, a1] = stops[i];
+        const [r0, a0] = stops[i - 1];
+        if (r <= r1) {
+          const t = (r - r0) / (r1 - r0);
+          alpha = a0 + (a1 - a0) * t;
+          break;
+        }
+      }
+      const p = (y * size + x) * 4;
+      data[p] = 255;
+      data[p + 1] = 255;
+      data[p + 2] = 255;
+      data[p + 3] = Math.round(clamp(alpha, 0, 1) * 255);
+    }
   }
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+interface AmbientGradient {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  color: [number, number, number];
+  stops: Array<[number, number]>;
+}
+
+/**
+ * Opaque studio backdrop matching HeroStage's CSS ambient gradients.
+ * Rendering it inside WebGL lets the canvas stay opaque (alpha: false), which
+ * sidesteps iOS Safari's transparent-canvas compositing artifacts (noise on
+ * large additive gradients) and avoids a full-screen alpha layer on mobile.
+ */
+function makeAmbientTexture(mobile: boolean): THREE.DataTexture {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  const baseTop: [number, number, number] = [8, 8, 10];
+  const baseMid: [number, number, number] = [7, 7, 9];
+  const baseBot: [number, number, number] = [8, 8, 10];
+
+  const warm: AmbientGradient = mobile
+    ? {
+        cx: 0.5,
+        cy: 0.24,
+        rx: 0.7,
+        ry: 0.34,
+        color: [224, 122, 34],
+        stops: [
+          [0, 0.34],
+          [0.45, 0.11],
+          [0.78, 0],
+        ],
+      }
+    : {
+        cx: 0.72,
+        cy: 0.42,
+        rx: 0.58,
+        ry: 0.62,
+        color: [224, 122, 34],
+        stops: [
+          [0, 0.34],
+          [0.38, 0.11],
+          [0.72, 0],
+        ],
+      };
+  const cool: AmbientGradient = mobile
+    ? {
+        cx: 0.2,
+        cy: 0.1,
+        rx: 0.6,
+        ry: 0.3,
+        color: [86, 104, 146],
+        stops: [
+          [0, 0.12],
+          [0.7, 0],
+        ],
+      }
+    : {
+        cx: 0.16,
+        cy: 0.18,
+        rx: 0.46,
+        ry: 0.52,
+        color: [86, 104, 146],
+        stops: [
+          [0, 0.14],
+          [0.68, 0],
+        ],
+      };
+
+  const gradientAlpha = (g: AmbientGradient, u: number, v: number): number => {
+    const dx = (u - g.cx) / g.rx;
+    const dy = (v - g.cy) / g.ry;
+    const r = Math.sqrt(dx * dx + dy * dy);
+    for (let i = 1; i < g.stops.length; i++) {
+      const [r1, a1] = g.stops[i];
+      const [r0, a0] = g.stops[i - 1];
+      if (r <= r1) {
+        const t = (r - r0) / (r1 - r0);
+        return a0 + (a1 - a0) * t;
+      }
+    }
+    return 0;
+  };
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Texture rows are uploaded bottom-up; flip v so row 0 is the top edge.
+      const u = (x + 0.5) / size;
+      const v = 1 - (y + 0.5) / size;
+      const t = v;
+      let r: number;
+      let g: number;
+      let b: number;
+      if (t < 0.55) {
+        const k = t / 0.55;
+        r = baseTop[0] + (baseMid[0] - baseTop[0]) * k;
+        g = baseTop[1] + (baseMid[1] - baseTop[1]) * k;
+        b = baseTop[2] + (baseMid[2] - baseTop[2]) * k;
+      } else {
+        const k = (t - 0.55) / 0.45;
+        r = baseMid[0] + (baseBot[0] - baseMid[0]) * k;
+        g = baseMid[1] + (baseBot[1] - baseMid[1]) * k;
+        b = baseMid[2] + (baseBot[2] - baseMid[2]) * k;
+      }
+      const coolA = gradientAlpha(cool, u, v);
+      r = r * (1 - coolA) + cool.color[0] * coolA;
+      g = g * (1 - coolA) + cool.color[1] * coolA;
+      b = b * (1 - coolA) + cool.color[2] * coolA;
+      const warmA = gradientAlpha(warm, u, v);
+      r = r * (1 - warmA) + warm.color[0] * warmA;
+      g = g * (1 - warmA) + warm.color[1] * warmA;
+      b = b * (1 - warmA) + warm.color[2] * warmA;
+      const p = (y * size + x) * 4;
+      data[p] = Math.round(clamp(r, 0, 255));
+      data[p + 1] = Math.round(clamp(g, 0, 255));
+      data[p + 2] = Math.round(clamp(b, 0, 255));
+      data[p + 3] = 255;
+    }
+  }
+
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -441,7 +598,7 @@ function buildCrane(
     glass: THREE.MeshBasicMaterial;
     lamp: THREE.MeshBasicMaterial;
   },
-  glowTexture: THREE.CanvasTexture
+  glowTexture: THREE.Texture
 ): SceneRig {
   const { steelDark, steelMid, steelLight, copper, concrete, glass, lamp } =
     materials;
@@ -1074,7 +1231,7 @@ export function createCraneExperience({
     renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: "high-performance",
     });
   } catch {
@@ -1085,7 +1242,7 @@ export function createCraneExperience({
   const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
   let reducedMotion = reducedMotionQuery.matches;
 
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x08080a, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -1094,6 +1251,18 @@ export function createCraneExperience({
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(FOG_COLOR, 0.017);
+
+  const ambientTextures: { desktop?: THREE.DataTexture; mobile?: THREE.DataTexture } = {};
+  let ambientMobile: boolean | null = null;
+  const applyAmbient = (mobile: boolean) => {
+    if (ambientMobile === mobile) return;
+    ambientMobile = mobile;
+    const key = mobile ? "mobile" : "desktop";
+    if (!ambientTextures[key]) {
+      ambientTextures[key] = makeAmbientTexture(mobile);
+    }
+    scene.background = ambientTextures[key] ?? null;
+  };
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 140);
   const baseCamPos = new THREE.Vector3(12.5, 8.4, 27);
@@ -1335,6 +1504,7 @@ export function createCraneExperience({
     renderer.setSize(width, height, false);
     renderer.toneMappingExposure = width >= 1024 ? 1.08 : 1.15;
     camera.aspect = aspect;
+    applyAmbient(width < 1024);
 
     if (width >= 1024) {
       camera.fov = 31;
@@ -1587,7 +1757,10 @@ export function createCraneExperience({
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
       ownedTextures.forEach((texture) => texture.dispose());
+      ambientTextures.desktop?.dispose();
+      ambientTextures.mobile?.dispose();
       envRT.dispose();
+      scene.background = null;
       scene.environment = null;
       scene.clear();
       renderer.dispose();
