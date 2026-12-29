@@ -50,16 +50,6 @@ export const CATALOG_TREE: CatalogCategory[] = [
       },
       {
         title: "ШТАКЕТНИК",
-        href: "/catalog/zabory/evro-shtaketnik",
-        collections: [
-          { label: "Евроштакетник классика", href: "/catalog/zabory/shtaketnik/klassika" },
-          { label: "Евроштакетник с фигурным верхом", href: "/catalog/zabory/shtaketnik/figurny" },
-          { label: "Штакетник с RAL-покрытием", href: "/catalog/zabory/shtaketnik/ral" },
-          { label: "Штакетник для крыльца", href: "/catalog/zabory/shtaketnik/krylco" },
-        ],
-      },
-      {
-        title: "ШТАКЕТНИК",
         href: "/catalog/zabory/shtaketnik",
         collections: [
           { label: "Европланка", href: "/catalog/zabory/shtaketnik/evroplanka" },

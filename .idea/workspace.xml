@@ -4,21 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="a0416858-a2aa-4073-ad6d-28dfb410ebe3" name="Changes" comment="wip">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/catalog/layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/catalog/layout.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/layout.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/privacy/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/privacy/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/v1/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/v1/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/v3/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/v3/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/cart/CartDrawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/cart/CartDrawer.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/fences/FenceQuoteDrawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/fences/FenceQuoteDrawer.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/gates/GateQuoteDrawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/gates/GateQuoteDrawer.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/data/fences-seo.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/data/fences-seo.ts" afterDir="false" />
-    </list>
+    <list default="true" id="a0416858-a2aa-4073-ad6d-28dfb410ebe3" name="Changes" comment="wip" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -51,25 +37,25 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
-    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/macbook/IdeaProjects/tior&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.lookFeel&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;/Users/macbook/IdeaProjects/tior/node_modules/typescript/lib&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "master",
+    "js.debugger.nextJs.config.created.client": "true",
+    "js.debugger.nextJs.config.created.server": "true",
+    "last_opened_file_path": "/Users/macbook/IdeaProjects/tior-mono/tior",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.lookFeel",
+    "ts.external.directory.path": "/Users/macbook/IdeaProjects/tior/node_modules/typescript/lib",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/public/images/bento-fences" />
@@ -110,6 +96,7 @@
       <workItem from="1797150272587" duration="7675000" />
       <workItem from="1797371587357" duration="1271000" />
       <workItem from="1797453643697" duration="5899000" />
+      <workItem from="1798554134176" duration="166000" />
     </task>
     <task id="LOCAL-00001" summary="init">
       <option name="closed" value="true" />

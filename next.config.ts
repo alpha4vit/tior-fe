@@ -35,6 +35,18 @@ const nextConfig: NextConfig = {
         destination: "/catalog/zabory/keter",
         permanent: true,
       },
+      // Legacy «евро-штакетник» section was a duplicate of «ШТАКЕТНИК» —
+      // old links bounce to the canonical section.
+      {
+        source: "/catalog/zabory/evro-shtaketnik",
+        destination: "/catalog/zabory/shtaketnik",
+        permanent: true,
+      },
+      {
+        source: "/catalog/zabory/evro-shtaketnik/:path+",
+        destination: "/catalog/zabory/shtaketnik",
+        permanent: true,
+      },
     ];
   },
   images: {
