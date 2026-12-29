@@ -33,6 +33,10 @@ export interface ProductVariantDto {
   inStock: boolean;
   leadTimeDays?: number;
   imageUrl: string;
+  /** Size-variant label (e.g. "250×30×8 см") for size-based products */
+  sizeLabel?: string | null;
+  /** «Цена по запросу» — negotiated price, no fixed BYN amount */
+  onRequest?: boolean | null;
   /** Variant-level spec overrides; merged over `product.specs` by getVariantSpecs */
   specs?: ProductVariantSpecsDto | null;
   consumptionPerM2?: number | null;
@@ -69,6 +73,13 @@ export interface ProductDto {
   itemsPerPallet?: number | null;
   specs: ProductSpecsDto;
   variants: ProductVariantDto[];
+  /** Arbitrary key/value specs for non-masonry categories (автоматика, домофония) */
+  attributes?: ProductAttributeDto[];
+}
+
+export interface ProductAttributeDto {
+  name: string;
+  value?: string | null;
 }
 
 export interface CatalogQueryParams {
@@ -82,6 +93,9 @@ export interface CatalogQueryParams {
   finishes?: string[];
   hollowness?: string[];
   strengthGrades?: string[];
+  brands?: string[];
+  equipmentTypes?: string[];
+  materials?: string[];
   sort?: ProductSort;
   page?: number;
   size?: number;
@@ -92,6 +106,9 @@ export interface FacetCountsDto {
   finishes: Record<string, number>;
   hollowness: Record<string, number>;
   strengthGrades: Record<string, number>;
+  brands?: Record<string, number>;
+  equipmentTypes?: Record<string, number>;
+  materials?: Record<string, number>;
 }
 
 export interface PageResponse<T> {

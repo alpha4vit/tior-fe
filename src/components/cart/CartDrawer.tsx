@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { CatalogImage } from "@/components/CatalogImage";
-import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, Truck, X } from "lucide-react";
+import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { useCart, type CartItem } from "@/context/CartContext";
 import { useQuickView } from "@/context/QuickViewContext";
 import { ConsentCheckbox } from "@/components/ui/ConsentCheckbox";
@@ -144,7 +144,6 @@ export function CartDrawer() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [delivery, setDelivery] = useState<"manipulator" | "pickup">("manipulator");
   const [submitting, setSubmitting] = useState(false);
   const [orderNo, setOrderNo] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
@@ -166,7 +165,6 @@ export function CartDrawer() {
       setName("");
       setPhone("");
       setAddress("");
-      setDelivery("manipulator");
       setSubmitting(false);
       setOrderNo(null);
       setFormError("");
@@ -292,7 +290,7 @@ export function CartDrawer() {
                 <div>
                   <p className="text-[16px] font-semibold text-white">Корзина пуста</p>
                   <p className="mt-1 text-[13px] text-white/50">
-                    Добавьте материалы из каталога — менеджер рассчитает доставку.
+                    Добавьте материалы из каталога — менеджер подготовит расчёт.
                   </p>
                 </div>
                 <Link
@@ -316,7 +314,7 @@ export function CartDrawer() {
                   </p>
                   <p className="mx-auto mt-2 max-w-[260px] text-[13px] leading-relaxed text-white/60">
                     Менеджер свяжется с вами в течение 15 минут для подтверждения
-                    сметы и доставки.
+                    сметы.
                   </p>
                 </div>
                 <button
@@ -409,37 +407,6 @@ export function CartDrawer() {
                         placeholder="Минск, ул. ..."
                         className={inputCls}
                       />
-                    </div>
-
-                    {/* Delivery toggle */}
-                    <div
-                      role="group"
-                      aria-label="Способ получения"
-                      className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-[#111113] p-1"
-                    >
-                      {(
-                        [
-                          ["manipulator", "Доставка манипулятором"],
-                          ["pickup", "Самовывоз"],
-                        ] as const
-                      ).map(([key, label]) => (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={delivery === key}
-                          onClick={() => setDelivery(key)}
-                          className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-medium transition-spec ${
-                            delivery === key
-                              ? "bg-[#E07A22] text-[#111113]"
-                              : "text-white/60 hover:text-white"
-                          }`}
-                        >
-                          {key === "manipulator" && (
-                            <Truck size={12} strokeWidth={1.5} aria-hidden="true" />
-                          )}
-                          {label}
-                        </button>
-                      ))}
                     </div>
 
                     {formError && (

@@ -210,10 +210,21 @@ export function GateQuoteDrawer({ open, onClose, initialGateSlug }: GateQuoteDra
       setAttempted(true);
       return;
     }
-    setRefId(
-      `TIOR-G-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-    );
+    const id = `TIOR-G-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    setRefId(id);
     setDone(true);
+    void fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        refId: id,
+        section: "gate",
+        phone: form.phone,
+        name: form.name,
+        city: form.city,
+        payload: { ...form, consent },
+      }),
+    }).catch(() => {});
   };
 
   if (!mounted) return null;

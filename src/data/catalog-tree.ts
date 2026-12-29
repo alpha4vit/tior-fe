@@ -70,7 +70,7 @@ export const CATALOG_TREE: CatalogCategory[] = [
       },
       {
         title: "3D / 2D-ЕВРОЗАБОР",
-        href: "/catalog/zabory/3d-setka",
+        href: "/catalog/proflist-i-setka/setka",
         collections: [
           { label: "3D-панель 4 мм", href: "/catalog/zabory/3d-setka/panel-4mm" },
           { label: "3D-панель 5 мм", href: "/catalog/zabory/3d-setka/panel-5mm" },

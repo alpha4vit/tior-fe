@@ -14,6 +14,9 @@ export interface CatalogFilters {
   finishes: string[];
   hollowness: string[];
   strengthGrades: string[];
+  brands: string[];
+  equipmentTypes: string[];
+  materials: string[];
 }
 
 export const EMPTY_FILTERS: CatalogFilters = {
@@ -22,12 +25,35 @@ export const EMPTY_FILTERS: CatalogFilters = {
   finishes: [],
   hollowness: [],
   strengthGrades: [],
+  brands: [],
+  equipmentTypes: [],
+  materials: [],
 };
+
+/** Root category slugs that get the hardware/electronics filter layout. */
+const HARDWARE_CATEGORIES = new Set(["avtomatika", "avtomatika-i-domofoniya"]);
+/** «Комплектующие для заборов» — caps/foundations/posts: type + color + material facets. */
+const ACCESSORY_CATEGORIES = new Set(["komplektuyushchie", "komplektuyushhie-dlya-zaborov"]);
+
+/** Values that don't count as a real filter option. */
+const DEFAULT_OPTION_VALUES = new Set(["Стандарт", "—", "", "Не указано"]);
+
+/**
+ * Drop default/placeholder options; a group with fewer than 2 real
+ * options is noise and returns null so FacetGroup hides it entirely.
+ */
+function realOptions(options: Record<string, number>): [string, number][] {
+  return Object.entries(options).filter(
+    ([value]) => !DEFAULT_OPTION_VALUES.has(value)
+  );
+}
 
 interface FilterSidebarProps {
   facets: FacetCountsDto;
   filters: CatalogFilters;
   onChange: (filters: CatalogFilters) => void;
+  /** Root category slug — drives context-aware filter groups. */
+  categorySlug?: string;
   /** When provided (mobile drawer), renders an inline close button in the header. */
   onClose?: () => void;
 }
@@ -43,8 +69,9 @@ function FacetGroup({
   selected: string[];
   onToggle: (value: string) => void;
 }) {
-  const entries = Object.entries(options);
-  if (entries.length === 0) return null;
+  const entries = realOptions(options);
+  // Fewer than 2 real (non-default) options — the group is noise, hide it.
+  if (entries.length < 2) return null;
   return (
     <div
       role="group"
@@ -103,7 +130,10 @@ function FacetGroup({
   );
 }
 
-export function FilterSidebar({ facets, filters, onChange, onClose }: FilterSidebarProps) {
+export function FilterSidebar({ facets, filters, onChange, categorySlug, onClose }: FilterSidebarProps) {
+  const isHardware = categorySlug != null && HARDWARE_CATEGORIES.has(categorySlug);
+  const isAccessories =
+    categorySlug != null && ACCESSORY_CATEGORIES.has(categorySlug);
   const toggle = (key: keyof CatalogFilters, value: string) => {
     const current = filters[key] as string[];
     const next = current.includes(value)
@@ -205,30 +235,76 @@ export function FilterSidebar({ facets, filters, onChange, onClose }: FilterSide
         </div>
       </div>
 
-      <FacetGroup
-        title="Формат / Размер"
-        options={facets.formats}
-        selected={filters.formats}
-        onToggle={(v) => toggle("formats", v)}
-      />
-      <FacetGroup
-        title="Фактура поверхности"
-        options={facets.finishes}
-        selected={filters.finishes}
-        onToggle={(v) => toggle("finishes", v)}
-      />
-      <FacetGroup
-        title="Пустотность"
-        options={facets.hollowness}
-        selected={filters.hollowness}
-        onToggle={(v) => toggle("hollowness", v)}
-      />
-      <FacetGroup
-        title="Марка прочности"
-        options={facets.strengthGrades}
-        selected={filters.strengthGrades}
-        onToggle={(v) => toggle("strengthGrades", v)}
-      />
+      {isHardware && (
+        <>
+          <FacetGroup
+            title="Тип оборудования / назначение"
+            options={facets.equipmentTypes ?? {}}
+            selected={filters.equipmentTypes}
+            onToggle={(v) => toggle("equipmentTypes", v)}
+          />
+          <FacetGroup
+            title="Бренд / производитель"
+            options={facets.brands ?? {}}
+            selected={filters.brands}
+            onToggle={(v) => toggle("brands", v)}
+          />
+        </>
+      )}
+
+      {/* «Комплектующие для заборов»: Тип / Цвет / Материал */}
+      {isAccessories && (
+        <>
+          <FacetGroup
+            title="Тип"
+            options={facets.equipmentTypes ?? {}}
+            selected={filters.equipmentTypes}
+            onToggle={(v) => toggle("equipmentTypes", v)}
+          />
+          <FacetGroup
+            title="Материал"
+            options={facets.materials ?? {}}
+            selected={filters.materials}
+            onToggle={(v) => toggle("materials", v)}
+          />
+          <FacetGroup
+            title="Цвет"
+            options={facets.finishes}
+            selected={filters.finishes}
+            onToggle={(v) => toggle("finishes", v)}
+          />
+        </>
+      )}
+
+      {/* Masonry/appearance facets — meaningless for electronics & fence accessories */}
+      {!isHardware && !isAccessories && (
+        <>
+          <FacetGroup
+            title="Формат / Размер"
+            options={facets.formats}
+            selected={filters.formats}
+            onToggle={(v) => toggle("formats", v)}
+          />
+          <FacetGroup
+            title="Фактура поверхности"
+            options={facets.finishes}
+            selected={filters.finishes}
+            onToggle={(v) => toggle("finishes", v)}
+          />
+          <FacetGroup
+            title="Пустотность"
+            options={facets.hollowness}
+            selected={filters.hollowness}
+            onToggle={(v) => toggle("hollowness", v)}
+          />
+          <FacetGroup
+            title="Марка прочности"
+            options={facets.strengthGrades}
+            selected={filters.strengthGrades}
+            onToggle={(v) => toggle("strengthGrades", v)}
+          />
+        </>
+      )}
     </div>
   );
 }

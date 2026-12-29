@@ -5,17 +5,24 @@ import { CartButton } from "@/components/cart/CartButton";
 
 export function SiteHeader({
   variant = "light",
+  overlay = false,
 }: {
   variant?: "light" | "dark" | "azure";
+  /** Borderless transparent bar floating over a full-bleed hero (no sticky bar). */
+  overlay?: boolean;
 }) {
   const dark = variant === "dark";
   const azure = variant === "azure";
 
-  const headerCls = dark
-    ? "border-white/10 bg-[#111113]/90"
-    : azure
-      ? "border-slate-200/80 bg-[#F8FAFC]/90"
-      : "border-border-subtle bg-[#F5F4F0]/95";
+  const headerCls = overlay
+    ? "absolute inset-x-0 top-0 z-50 h-16"
+    : `sticky top-0 z-50 h-16 border-b backdrop-blur-md ${
+        dark
+          ? "border-white/10 bg-[#111113]/90"
+          : azure
+            ? "border-slate-200/80 bg-[#F8FAFC]/90"
+            : "border-border-subtle bg-[#F5F4F0]/95"
+      }`;
 
   const logoCls = dark ? "text-white" : azure ? "text-[#0F172A]" : "";
   const logoSubCls = dark
@@ -31,7 +38,7 @@ export function SiteHeader({
       ? "text-[#0F172A] hover:text-[#0E7490]"
       : "text-text-primary hover:text-accent";
   return (
-    <header className={`sticky top-0 z-50 h-16 border-b backdrop-blur-md ${headerCls}`}>
+    <header className={headerCls}>
       <div className="mx-auto flex h-full max-w-container items-center gap-4 px-4 lg:px-6">
         <Link
           href="/"
@@ -47,7 +54,7 @@ export function SiteHeader({
         <span
           className={`hidden items-center gap-1.5 font-mono text-[12px] tabular-nums sm:flex ${badgeCls}`}
         >
-          <span aria-hidden="true" className={`text-[8px] leading-none ${dotCls}`}>
+          <span aria-hidden="true" className={`text-[9px] leading-none ${dotCls}`}>
             ●
           </span>
           Минск и РБ

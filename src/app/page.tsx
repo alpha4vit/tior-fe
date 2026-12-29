@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { HeroStage } from "@/components/HeroStage";
 import { BentoTile } from "@/components/BentoTile";
-import { CollectionDrawer } from "@/components/CollectionDrawer";
 import {
   CATALOG_TREE,
-  ZABORY_COLLECTION_COUNT,
   type CatalogCategory,
 } from "@/data/catalog-tree";
 
@@ -13,7 +12,7 @@ const [zabory, kirpich, proflist, vorota, avtomatika, komplektuyushchie] =
 
 const navCategories = [
   ...CATALOG_TREE.map((c) => ({ label: c.title, href: c.href })),
-  { label: "Монтаж и доставка", href: "/catalog/montazh" },
+  { label: "Монтаж", href: "/catalog/montazh" },
 ];
 
 const sectionPills = (category: CatalogCategory, limit = 4) =>
@@ -23,12 +22,12 @@ const sectionPills = (category: CatalogCategory, limit = 4) =>
   }));
 
 const kirpichPills = [
-  { label: "Кирпич гиперпрессованный", href: "/catalog/kirpich-i-bloki/kirpich/gipress" },
-  { label: "LOFT-кирпич", href: "/catalog/kirpich-i-bloki/kirpich/loft" },
-  { label: "Клинкерный", href: "/catalog/kirpich-i-bloki/kirpich/klinker" },
-  { label: "Т-кирпич / Lego-блок", href: "/catalog/kirpich-i-bloki/kirpich/t-brick" },
-  { label: "Блоки для забора", href: "/catalog/kirpich-i-bloki/bloki" },
-  { label: "Облицовочная плитка", href: "/catalog/kirpich-i-bloki/plitka" },
+  { label: "Кирпич гиперпрессованный", href: "/catalog/kirpich-i-bloki?category=hyperpressed" },
+  { label: "LOFT-кирпич", href: "/catalog/kirpich-i-bloki?category=loft" },
+  { label: "Клинкерный", href: "/catalog/kirpich-i-bloki?category=clinker" },
+  { label: "Т-кирпич / Lego-блок", href: "/catalog/kirpich-i-bloki?category=t-brick" },
+  { label: "Блоки для забора", href: "/catalog/kirpich-i-bloki?category=blocks" },
+  { label: "Облицовочная плитка", href: "/catalog/kirpich-i-bloki?category=tile" },
 ];
 
 const zaboryBrandPills = zabory.sections.map((s) => ({
@@ -39,6 +38,7 @@ const zaboryBrandPills = zabory.sections.map((s) => ({
 const proflistPills = [
   { label: "Профлист", href: "/catalog/proflist-i-setka/proflist" },
   { label: "Профлист под штакетник", href: "/catalog/proflist-i-setka/pod-shtaketnik" },
+  { label: "Металломодульный забор", href: "/catalog/proflist-i-setka/modulny" },
   { label: "3D-евросетка", href: "/catalog/proflist-i-setka/setka" },
 ];
 
@@ -51,10 +51,12 @@ const blueprintGrid = {
 export default function HomePage() {
   return (
     <div
-      className="min-h-screen bg-[#111113] text-white"
+      className="relative min-h-screen bg-[#08080a] text-white"
       style={blueprintGrid}
     >
-      <SiteHeader variant="dark" />
+      <SiteHeader variant="dark" overlay />
+
+      <HeroStage />
 
       <main className="mx-auto max-w-container px-4 py-6 lg:px-6">
         <nav aria-label="Категории каталога" className="mb-4 hidden md:block">
@@ -72,8 +74,11 @@ export default function HomePage() {
           </ol>
         </nav>
 
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
-          {/* Top-Left — Заборы и ограждения (2x2, drawer with all collections) */}
+        <div
+          id="catalog"
+          className="grid scroll-mt-4 grid-cols-2 gap-2.5 lg:grid-cols-4 lg:scroll-mt-6 lg:gap-4"
+        >
+          {/* Top-Left — Заборы и ограждения (2x2) */}
           <BentoTile
             href={zabory.href}
             title={zabory.title}
@@ -82,13 +87,7 @@ export default function HomePage() {
             obsidian
             image={{ src: "/images/bento/fence.jpeg", alt: "Забор РАНЧО из профлиста и штакетника" }}
             className="col-span-2 md:col-span-2 md:row-span-2 md:min-h-[320px] lg:col-span-2 lg:row-span-2 lg:min-h-[560px]"
-          >
-            <CollectionDrawer
-              sections={zabory.sections}
-              total={ZABORY_COLLECTION_COUNT}
-              dark
-            />
-          </BentoTile>
+          />
 
           {/* Top-Center — Кирпич, блоки и плитка (1x2) */}
           <BentoTile
@@ -165,21 +164,6 @@ export default function HomePage() {
           />
         </div>
       </main>
-
-      <footer className="border-t border-white/10 py-6">
-        <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-2 px-4 font-mono text-[13px] tabular-nums text-white/40 lg:px-6">
-          <span>© 2026 TIOR · Минск, Беларусь</span>
-          <span className="flex items-center gap-3">
-            <Link
-              href="/privacy"
-              className="transition-colors hover:text-white/70"
-            >
-              Политика обработки персональных данных
-            </Link>
-            <span>Цены в BYN · Наличие обновлено сегодня</span>
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

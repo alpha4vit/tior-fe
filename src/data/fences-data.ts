@@ -12,6 +12,8 @@ export interface FenceSystem {
   title: string;
   /** Short engineering tag shown as a mono chip */
   tag: string;
+  /** Shorter title used on narrow mobile cards when the full title is too long. */
+  shortTitle?: string;
   /** Copper pill tag for flagship hero cards */
   pillTag?: string;
   image: string;
@@ -26,6 +28,8 @@ export interface FenceSystem {
   /** Preselection hints for the quote drawer */
   defaultFilling: string;
   defaultColumns: string;
+  /** Catalog route with this fence's types/variants; absent = no catalog yet. */
+  catalogHref?: string;
 }
 
 export const FENCE_SYSTEMS: FenceSystem[] = [
@@ -47,6 +51,7 @@ export const FENCE_SYSTEMS: FenceSystem[] = [
     fillings: ["monoNOTA J", "Angle L", "duoNOTA S", "Strong S", "H-коллекция"],
     defaultFilling: "Глухой (жалюзи)",
     defaultColumns: "Металлические",
+    catalogHref: "/catalog/zabory/zhalyuzi",
   },
   {
     slug: "rancho",
@@ -70,6 +75,7 @@ export const FENCE_SYSTEMS: FenceSystem[] = [
     fillings: ["STRONG", "Ю-коллекция", "PRINTmittal", "ULTRA", "KLINKER-WOOD"],
     defaultFilling: "С просветом (ранчо)",
     defaultColumns: "Металлические",
+    catalogHref: "/catalog/zabory/rancho",
   },
   {
     slug: "shtaketnik",
@@ -93,6 +99,7 @@ export const FENCE_SYSTEMS: FenceSystem[] = [
     fillings: ["Европланка", "М-трапеция", "К-трапеция", "PrintDesign"],
     defaultFilling: "С просветом (ранчо)",
     defaultColumns: "Металлические",
+    catalogHref: "/catalog/zabory/shtaketnik",
   },
   {
     slug: "3d-setka",
@@ -116,6 +123,7 @@ export const FENCE_SYSTEMS: FenceSystem[] = [
     fillings: ["3D-панель 4 мм", "3D-панель 5 мм", "2D 6/5/6 мм"],
     defaultFilling: "Прозрачный (3D)",
     defaultColumns: "Металлические",
+    catalogHref: "/catalog/proflist-i-setka/setka",
   },
   {
     slug: "kombinirovannye",
@@ -134,5 +142,102 @@ export const FENCE_SYSTEMS: FenceSystem[] = [
     fillings: ["Жалюзи", "Ранчо", "Евроштакетник"],
     defaultFilling: "Глухой (жалюзи)",
     defaultColumns: "Кирпич / Блок",
+  },
+  {
+    slug: "glasssteel",
+    index: "06",
+    title: "Glasssteel",
+    tag: "Металл + закалённое стекло",
+    pillTag: "ПРЕМИУМ",
+    image: "/bento-grids/fence-glasssteel.webp",
+    specs: [
+      ["Коллекции", "прозрачный · ламели · профлист"],
+      ["Стекло", "закалённое 8 мм"],
+      ["Каркас", "сталь / алюминий"],
+      ["Монтаж", "под ключ"],
+    ],
+    summary:
+      "Металлостеклянные ограждения Glasssteel: закалённые стеклянные секции в металлическом профиле. Полная прозрачность или сочетание стекла с ламелями и профлистом — светлый фасад без потери приватности.",
+    compactSpecs: [
+      ["Стекло", "закалённое 8 мм"],
+      ["Коллекции", "3 варианта"],
+    ],
+    fillings: ["Прозрачный", "С ламелями", "С профлистом"],
+    defaultFilling: "Прозрачный (3D)",
+    defaultColumns: "Металлические",
+    catalogHref: "/catalog/zabory/glasssteel",
+  },
+  {
+    slug: "metalita",
+    index: "07",
+    title: "METAlita",
+    tag: "Лазерный декор металла",
+    pillTag: "ДЕКОР",
+    image: "/bento-grids/fence-metalita.webp",
+    specs: [
+      ["Декор", "лазерная резка"],
+      ["Коллекции", "дерево · профлист · комбо"],
+      ["Покрытие", "полимерное"],
+      ["Монтаж", "под ключ"],
+    ],
+    summary:
+      "Художественные ограждения METAlita с лазерной резкой металлических панелей. Декоративные вставки с природными орнаментами сочетаются с деревом, профлистом и металлом — забор как архитектурный акцент участка.",
+    compactSpecs: [
+      ["Декор", "лазерная резка"],
+      ["Коллекции", "3 варианта"],
+    ],
+    fillings: ["METAlita дерево", "METAlita профлист", "METAlita комбо"],
+    defaultFilling: "Глухой (жалюзи)",
+    defaultColumns: "Металлические",
+    catalogHref: "/metalita",
+  },
+  {
+    slug: "keter",
+    index: "08",
+    title: "KETER",
+    tag: "Пластиковый забор",
+    pillTag: "ПЛАСТИК",
+    image: "/bento-grids/fence-keter.webp",
+    specs: [
+      ["Материал", "пластик / ПВХ"],
+      ["Коллекции", "классика · ковка"],
+      ["Уход", "без покраски"],
+      ["Монтаж", "под ключ"],
+    ],
+    summary:
+      "Практичный пластиковый забор KETER: не гниёт, не требует покраски и легко моется. Классические секции или вариант с коваными вставками — готовое решение для дачи и частного дома.",
+    compactSpecs: [
+      ["Материал", "пластик / ПВХ"],
+      ["Уход", "без покраски"],
+    ],
+    fillings: ["Keter классика", "Keter с коваными вставками"],
+    defaultFilling: "Глухой (жалюзи)",
+    defaultColumns: "Металлические",
+    catalogHref: "/catalog/zabory/keter",
+  },
+  {
+    slug: "modulny",
+    index: "09",
+    title: "Металломодульный забор",
+    shortTitle: "Модульный забор",
+    tag: "Готовые модульные секции",
+    pillTag: "НОВИНКА",
+    image: "/bento-grids/fence-modulny.webp",
+    specs: [
+      ["Секции", "готовые модули"],
+      ["Высота", "1,65 / 2,0 м"],
+      ["Профиль", "С8 / С21"],
+      ["Покрытие", "цинк + RAL"],
+    ],
+    summary:
+      "Металломодульный забор — готовые секции с вертикальными стойками, лагами, профлист-панелями и крепежом в комплекте. Все элементы оцинкованы и окрашены полимерной порошковой краской: быстрый монтаж без сварки.",
+    compactSpecs: [
+      ["Секции", "готовые модули"],
+      ["Высота", "1,65 / 2,0 м"],
+    ],
+    fillings: ["Классика", "С шумопоглощением", "С ламелями"],
+    defaultFilling: "Глухой (жалюзи)",
+    defaultColumns: "Металлические",
+    catalogHref: "/catalog/proflist-i-setka/modulny",
   },
 ];

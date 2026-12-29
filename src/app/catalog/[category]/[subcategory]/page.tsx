@@ -9,7 +9,7 @@ import { GatesJsonLd } from "@/components/gates/GatesJsonLd";
 import { gatesSubcategoryMetadata } from "@/data/gates-seo";
 import { FencesCatalogView } from "@/components/fences/FencesCatalogView";
 import { FencesJsonLd } from "@/components/fences/FencesJsonLd";
-import { fencesSubcategoryMetadata } from "@/data/fences-seo";
+import { fencesSubcategoryMetadata, fencesCategoryMetadata } from "@/data/fences-seo";
 
 interface Props {
   params: Promise<{ category: string; subcategory: string }>;
@@ -27,6 +27,10 @@ function findSection(categorySlug: string, sectionSlug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, subcategory } = await params;
+  // «Все» — сводная витрина всех категорий заборов.
+  if (category === "zabory" && subcategory === "all") {
+    return fencesCategoryMetadata();
+  }
   const found = findSection(category, subcategory);
   if (!found) return {};
   if (category === "vorota-i-kalitki") {
@@ -43,10 +47,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SubcategoryPage({ params, searchParams }: Props) {
   const { category, subcategory } = await params;
+  const { category: granular } = await searchParams;
+
+  // «Все» pill on fence pages — product grid across every fence category
+  // (zabory + proflist-i-setka), instead of the bento landing at
+  // /catalog/zabory which carries no product cards.
+  if (category === "zabory" && subcategory === "all") {
+    const cat = CATALOG_TREE.find((c) => c.slug === category);
+    if (!cat) notFound();
+    const allFencesSlug = "zabory,proflist-i-setka";
+    const data = await getCatalogProducts({
+      categorySlug: allFencesSlug,
+      size: 12,
+    });
+    return (
+      <main className="mx-auto max-w-container px-4 pb-10 lg:px-6">
+        <CatalogHeader category={cat} />
+        <CatalogBrowser
+          categorySlug={allFencesSlug}
+          initialData={data}
+        />
+      </main>
+    );
+  }
+
   const found = findSection(category, subcategory);
   if (!found) notFound();
   const { cat, section } = found;
-  const { category: granular } = await searchParams;
 
   if (category === "vorota-i-kalitki") {
     return (
@@ -61,7 +88,19 @@ export default async function SubcategoryPage({ params, searchParams }: Props) {
     // Забор Ранчо — purchasable collections (BYN / м²) in the standard
     // catalog: STRONG / Ю / PRINTmittal / Т / GLASSsteel.
     // ?category=<collection> drills into one collection.
-    if (subcategory === "rancho") {
+    // Жалюзи и штакетник тоже имеют товары в каталоге (zhalyuzi/*,
+    // shtaketnik/*) — показываем их карточки, как у ранчо.
+    const FENCE_PRODUCT_SUBS: Record<string, string> = {
+      rancho: "rancho",
+      zhalyuzi: "zhalyuzi",
+      shtaketnik: "shtaketnik",
+      "evro-shtaketnik": "shtaketnik",
+      // GLASSsteel — единственный товар живёт в подкатегории rancho/glasssteel
+      glasssteel: "rancho/glasssteel",
+      keter: "keter",
+    };
+    const fenceSub = FENCE_PRODUCT_SUBS[subcategory];
+    if (fenceSub) {
       const RANCHO_COLLECTIONS = new Set([
         "strong",
         "yu",
@@ -70,9 +109,11 @@ export default async function SubcategoryPage({ params, searchParams }: Props) {
         "glasssteel",
       ]);
       const profileSub =
-        granular && RANCHO_COLLECTIONS.has(granular)
+        subcategory === "rancho" &&
+        granular &&
+        RANCHO_COLLECTIONS.has(granular)
           ? `rancho/${granular}`
-          : "rancho";
+          : fenceSub;
       const data = await getCatalogProducts({
         categorySlug: "zabory",
         subcategorySlug: profileSub,

@@ -27,7 +27,7 @@ function resolveImageUrl(url: string): string {
   if (!url.startsWith("/")) return url;
   const resolved = `${API_BASE}${url}`;
   // Blob images are regenerated in place — bust browser/optimizer caches.
-  return url.startsWith("/api/v1/catalog/images/") ? `${resolved}?v=8` : resolved;
+  return url.startsWith("/api/v1/catalog/images/") ? `${resolved}?v=9` : resolved;
 }
 
 function resolveProductImages(product: ProductDto): ProductDto {
@@ -185,9 +185,14 @@ export function isCoatingVariantProduct(product: ProductDto): boolean {
   return coatingSub && product.variants.length > 1 && !isSizeVariantProduct(product);
 }
 
-/** Size labels sorted numerically (20 before 40 before 80…). */
+/** Size labels sorted numerically (20 before 40 before 80…), duplicates removed
+ *  (e.g. Ю120 exists once per material — полиэстер/полиэфир). Labels without
+ *  digits («Индивидуальный») go last. */
 function sortSizeLabels(labels: string[]): string[] {
-  return [...labels].sort((a, b) => {
+  return [...new Set(labels)].sort((a, b) => {
+    const da = /\d/.test(a);
+    const db = /\d/.test(b);
+    if (da !== db) return da ? -1 : 1;
     const na = Number(a.replace(/\D/g, "") || "0");
     const nb = Number(b.replace(/\D/g, "") || "0");
     return na - nb || a.localeCompare(b);
@@ -201,6 +206,20 @@ export function isCustomLengthSize(variant: ProductVariantDto): boolean {
 
 /** Alias kept for callers that name it after the variant concept. */
 export const isCustomLengthVariant = isCustomLengthSize;
+
+/**
+ * True for made-to-order «индивидуальный» sizes — «Индивидуальный»,
+ * «30×8 см (под заказ)». Numeric типоразмеры sold on request
+ * (ранчо Ю100/Ю300) are NOT custom sizes: they keep a regular pill and
+ * just show «Цена по запросу».
+ */
+export function isIndividualSizeVariant(
+  variant: ProductVariantDto
+): boolean {
+  if (variant.onRequest !== true) return false;
+  const label = variant.sizeLabel ?? "";
+  return !/\d/.test(label) || /под заказ|индивидуал/i.test(label);
+}
 
 /** Variant's size label (типоразмер), or null when not a size variant. */
 export function variantSizeLabel(variant: ProductVariantDto): string | null {
@@ -264,4 +283,56 @@ export function productMinPriceByn(product: ProductDto): number | null {
     .filter((v) => v.onRequest !== true && v.priceByn > 0)
     .map((v) => v.priceByn);
   return prices.length ? Math.min(...prices) : null;
+}
+
+/** Short material name extracted from a variant (e.g. "полиэстер", "полиэфир"). */
+export function variantMaterial(v: ProductVariantDto): string {
+  const c = (v.colorName || "").toLowerCase();
+  const s = (v.surfaceFinish || "").toLowerCase();
+  if (c.includes("полиэфир") || s.includes("полиэфир")) return "полиэфир";
+  if (c.includes("полиэстер") || s.includes("полиэстер")) return "полиэстер";
+  return v.colorName || v.surfaceFinish || "—";
+}
+
+/** Distinct short material names present on the product's variants. */
+export function productMaterialOptions(product: ProductDto): string[] {
+  return [...new Set(product.variants.map(variantMaterial))].sort((a, b) =>
+    a.localeCompare(b, "ru")
+  );
+}
+
+/** True when the product's variants offer more than one distinct material. */
+export function isMaterialVariantProduct(product: ProductDto): boolean {
+  return productMaterialOptions(product).length > 1;
+}
+
+/** Display label for a short material name — «полиэстер» → «Полиэстер». */
+export function materialLabel(material: string): string {
+  if (!material) return material;
+  return material.charAt(0).toUpperCase() + material.slice(1);
+}
+
+/** Distinct short material names available for a given size label. */
+export function materialOptionsForSize(
+  product: ProductDto,
+  size: string
+): string[] {
+  return [
+    ...new Set(
+      product.variants
+        .filter((v) => variantSizeLabel(v) === size)
+        .map(variantMaterial)
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'ru'));
+}
+
+/** Find a variant by size label and short material name. */
+export function findVariantBySizeAndMaterial(
+  product: ProductDto,
+  size: string,
+  material: string
+): ProductVariantDto | undefined {
+  return product.variants.find(
+    (v) => variantSizeLabel(v) === size && variantMaterial(v) === material
+  );
 }

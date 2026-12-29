@@ -1,0 +1,149 @@
+[
+  {
+    "family": "rancho",
+    "slug": "strong",
+    "image": "/images/fences/collections/rancho-strong.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/12/betonnyj-monolitnyj-zabor-gorizontalnyj-zabor-rancho-strong-betonnyj-parapet-kryshka-dlya-zabora-8.jpg",
+    "note": "cat 231 STRONG-коллекция"
+  },
+  {
+    "family": "rancho",
+    "slug": "glasssteel",
+    "image": "/images/fences/collections/rancho-glasssteel.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/326372779_rancho-zabor-yu-glasskollektsiya-gorizontalnyj.jpg",
+    "note": "cat 239 GLASSsteel"
+  },
+  {
+    "family": "rancho",
+    "slug": "u-collection",
+    "image": "/images/fences/collections/rancho-u-collection.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/330608759_rancho-zabor-gorizontalnyj-zabor.jpg",
+    "note": "cat 232 Ю-коллекция"
+  },
+  {
+    "family": "rancho",
+    "slug": "printmittal",
+    "image": "/images/fences/collections/rancho-printmittal.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/12/zabor-rancho-printmittal-nordicwood-3.jpg",
+    "note": "cat 233 PRINTmittal"
+  },
+  {
+    "family": "rancho",
+    "slug": "ultra",
+    "image": "/images/fences/collections/rancho-ultra.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2021/02/corten-stal-dlya-zabora-rancho.jpg",
+    "note": "fallback: premium metal (cat 234 has no imagery)"
+  },
+  {
+    "family": "rancho",
+    "slug": "t-collection",
+    "image": "/images/fences/collections/rancho-t-collection.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/326372788_rancho-zabor-tkollektsiya-gorizontalnyj.jpg",
+    "note": "cat 235 Т-коллекция"
+  },
+  {
+    "family": "rancho",
+    "slug": "d-collection",
+    "image": "/images/fences/collections/rancho-d-collection.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2021/02/gorizontalnyj-zabor-rancho.jpg",
+    "note": "fallback: one-side rancho (cat 236 has no imagery)"
+  },
+  {
+    "family": "rancho",
+    "slug": "wood",
+    "image": "/images/fences/collections/rancho-wood.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/12/zabor-rancho-printmittal-nordicwood-3.jpg",
+    "note": "cat 233 nordicwood texture (cats 237/238 have no imagery)"
+  },
+  {
+    "family": "zhalyuzi",
+    "slug": "mononota",
+    "image": "/images/fences/collections/zhalyuzi-mononota.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/339848717_zhalyuzi-zabor-metallicheskij-j-kollektsiya.jpg",
+    "note": "cat 228 monoNOTA J"
+  },
+  {
+    "family": "zhalyuzi",
+    "slug": "angle",
+    "image": "/images/fences/collections/zhalyuzi-angle.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/339851172_zhalyuzi-zabor-metallicheskij-l-kollektsiya.jpg",
+    "note": "cat 229 Angle L"
+  },
+  {
+    "family": "zhalyuzi",
+    "slug": "duonota",
+    "image": "/images/fences/collections/zhalyuzi-duonota.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/339850944_zhalyuzi-zabor-metallicheskij-s-kollektsiya.jpg",
+    "note": "cat 230 duoNOTA S"
+  },
+  {
+    "family": "zhalyuzi",
+    "slug": "strong-s",
+    "image": "/images/fences/collections/zhalyuzi-strong-s.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/176856974_zhalyuzi-zabor-metallicheskij-strong.jpg",
+    "note": "cat 240 Strong S"
+  },
+  {
+    "family": "zhalyuzi",
+    "slug": "h-collection",
+    "image": "/images/fences/collections/zhalyuzi-h-collection.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2025/06/zabor-zhalyuzi-rancho-h185-kollekciya.jpg",
+    "note": "cat 565 H-коллекция"
+  },
+  {
+    "family": "shtaketnik",
+    "slug": "evroplanka",
+    "image": "/images/fences/collections/shtaketnik-evroplanka.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/169971900_evroshtaketnik-trojnaya-evroplanka.jpg",
+    "note": "cat 244 Европланка"
+  },
+  {
+    "family": "shtaketnik",
+    "slug": "m-trapetsiya",
+    "image": "/images/fences/collections/shtaketnik-m-trapetsiya.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/273453342_shtaketnik-m-trapetsiya-duogloss-polimer.jpg",
+    "note": "cat 221 M-трапеция"
+  },
+  {
+    "family": "shtaketnik",
+    "slug": "k-trapetsiya",
+    "image": "/images/fences/collections/shtaketnik-k-trapetsiya.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/329556087_shtaketnik-k-trapetsiya-printwood.jpg",
+    "note": "cat 222 K-трапеция"
+  },
+  {
+    "family": "shtaketnik",
+    "slug": "l-trapetsiya",
+    "image": "/images/fences/collections/shtaketnik-l-trapetsiya.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/273390104_shtaketnik-l-trapetsiya-duogloss.jpg",
+    "note": "cat 220 L-трапеция"
+  },
+  {
+    "family": "shtaketnik",
+    "slug": "print-design",
+    "image": "/images/fences/collections/shtaketnik-print-design.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2023/04/329517733_shtaketnik-mediana-trojnaya.jpg",
+    "note": "cat 243 PrintDesign"
+  },
+  {
+    "family": "metalita",
+    "slug": "derevo",
+    "image": "/images/fences/collections/metalita-derevo.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2025/01/Vesna-1024x406-1.jpg",
+    "note": "cat 152 METAlita"
+  },
+  {
+    "family": "metalita",
+    "slug": "proflist",
+    "image": "/images/fences/collections/metalita-proflist.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2025/01/Vesna-1024x406-1.jpg",
+    "note": "cat 152 METAlita"
+  },
+  {
+    "family": "metalita",
+    "slug": "kombo",
+    "image": "/images/fences/collections/metalita-kombo.jpg",
+    "sourceUrl": "https://ranex.by/wp-content/uploads/2025/01/Vesna-1024x406-1.jpg",
+    "note": "cat 152 METAlita"
+  }
+]

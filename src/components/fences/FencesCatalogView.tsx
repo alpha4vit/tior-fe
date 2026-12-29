@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, BadgeCheck, ChevronRight, Ruler, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ChevronRight, Ruler, ShieldCheck } from "lucide-react";
+
 import { FENCE_SYSTEMS, type FenceSystem } from "@/data/fences-data";
 import { FenceQuoteDrawer } from "./FenceQuoteDrawer";
 import { FencesSeoAccordion } from "./FencesSeoAccordion";
@@ -25,9 +26,17 @@ const WORKFLOW = [
 
 const bySlug = (slug: string) => FENCE_SYSTEMS.find((g) => g.slug === slug)!;
 
-/** Unified Dark Liquid Glass CTA — copper reserved for the quote tile */
-const LIQUID_CTA =
-  "flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 font-medium text-white backdrop-blur-md transition-all hover:border-[#E07A22] hover:bg-[#E07A22] active:bg-[#E07A22]";
+/** Stretched link covering the whole card — navigates to the fence's
+ * catalog section when one exists. */
+function CardLink({ href, title }: { href: string; title: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`Открыть каталог: ${title}`}
+      className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E07A22]"
+    />
+  );
+}
 
 /** Full-bleed media + readability gradient shared by all photo tiles. */
 function TileBackdrop({ src, alt }: { src: string; alt: string }) {
@@ -77,13 +86,11 @@ function tileCls(highlighted: boolean, extra = "") {
 
 function HeroTile({
   system,
-  onQuote,
   highlighted,
   cardRef,
   orderCls = "",
 }: {
   system: FenceSystem;
-  onQuote: (slug: string) => void;
   highlighted: boolean;
   cardRef: (el: HTMLElement | null) => void;
   orderCls?: string;
@@ -146,15 +153,10 @@ function HeroTile({
             </span>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-3 w-fit px-4 py-2 text-[13px] sm:mt-5 sm:px-5 sm:py-2.5 sm:text-sm`}
-        >
-          Рассчитать по размерам <ArrowRight size={14} aria-hidden="true" />
-        </button>
       </div>
+      {system.catalogHref && (
+        <CardLink href={system.catalogHref} title={system.title} />
+      )}
     </motion.article>
   );
 }
@@ -163,13 +165,11 @@ function HeroTile({
 
 function WideTile({
   system,
-  onQuote,
   highlighted,
   cardRef,
   orderCls = "",
 }: {
   system: FenceSystem;
-  onQuote: (slug: string) => void;
   highlighted: boolean;
   cardRef: (el: HTMLElement | null) => void;
   orderCls?: string;
@@ -205,14 +205,10 @@ function WideTile({
             </div>
           ))}
         </dl>
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-3 w-fit px-3.5 py-2 text-[12.5px]`}
-        >
-          Рассчитать <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
+      {system.catalogHref && (
+        <CardLink href={system.catalogHref} title={system.title} />
+      )}
     </motion.article>
   );
 }
@@ -221,14 +217,12 @@ function WideTile({
 
 function CompactTile({
   system,
-  onQuote,
   highlighted,
   cardRef,
   darkImage = false,
   orderCls = "",
 }: {
   system: FenceSystem;
-  onQuote: (slug: string) => void;
   highlighted: boolean;
   cardRef: (el: HTMLElement | null) => void;
   /** Extra dark gradient for bright-sky photos */
@@ -277,14 +271,10 @@ function CompactTile({
             ))}
           </dl>
         )}
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-2.5 px-3 py-1.5 text-[12px] sm:mt-3 sm:px-3.5 sm:py-2 sm:text-[12.5px]`}
-        >
-          Рассчитать <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
+      {system.catalogHref && (
+        <CardLink href={system.catalogHref} title={system.title} />
+      )}
     </motion.article>
   );
 }
@@ -325,13 +315,11 @@ function QuoteTile({ onQuote, orderCls = "" }: { onQuote: () => void; orderCls?:
 
 function BannerTile({
   system,
-  onQuote,
   highlighted,
   cardRef,
   orderCls = "",
 }: {
   system: FenceSystem;
-  onQuote: (slug: string) => void;
   highlighted: boolean;
   cardRef: (el: HTMLElement | null) => void;
   orderCls?: string;
@@ -381,14 +369,10 @@ function BannerTile({
             ))}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} w-fit shrink-0 px-5 py-2.5 text-[13px] sm:px-6 sm:py-3 sm:text-sm`}
-        >
-          Заказать замер / проект <ArrowRight size={14} aria-hidden="true" />
-        </button>
       </div>
+      {system.catalogHref && (
+        <CardLink href={system.catalogHref} title={system.title} />
+      )}
     </motion.article>
   );
 }
@@ -503,21 +487,18 @@ export function FencesCatalogView({ activeSlug }: FencesCatalogViewProps) {
       <section className="mt-4 grid grid-cols-2 gap-2.5 lg:mt-8 lg:grid-cols-4 lg:gap-4">
         <HeroTile
           system={bySlug("zhalyuzi")}
-          onQuote={openQuote}
           highlighted={highlighted("zhalyuzi")}
           cardRef={setRef("zhalyuzi")}
           orderCls="lg:order-1"
         />
         <WideTile
           system={bySlug("rancho")}
-          onQuote={openQuote}
           highlighted={highlighted("rancho")}
           cardRef={setRef("rancho")}
           orderCls="lg:order-2"
         />
         <CompactTile
           system={bySlug("shtaketnik")}
-          onQuote={openQuote}
           highlighted={highlighted("shtaketnik")}
           cardRef={setRef("shtaketnik")}
           orderCls="lg:order-4"
@@ -525,14 +506,12 @@ export function FencesCatalogView({ activeSlug }: FencesCatalogViewProps) {
         <QuoteTile onQuote={() => openQuote()} orderCls="lg:order-3" />
         <CompactTile
           system={bySlug("3d-setka")}
-          onQuote={openQuote}
           highlighted={highlighted("3d-setka")}
           cardRef={setRef("3d-setka")}
           orderCls="lg:order-6"
         />
         <BannerTile
           system={bySlug("kombinirovannye")}
-          onQuote={openQuote}
           highlighted={highlighted("kombinirovannye")}
           cardRef={setRef("kombinirovannye")}
           orderCls="lg:order-5"

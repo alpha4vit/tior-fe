@@ -1,20 +1,23 @@
-import type { Metadata } from "next";
-import { Onest, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { QuickViewProvider } from "@/context/QuickViewContext";
-
-const onest = Onest({
-  subsets: ["cyrillic", "latin"],
-  variable: "--font-onest",
-  weight: ["400", "600", "700"],
-});
+import { FooterMount } from "@/components/FooterMount";
+import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["cyrillic", "latin"],
   variable: "--font-jetbrains",
   weight: ["400", "500"],
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#111113",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://catalog.tior.by"),
@@ -50,10 +53,14 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className={`${onest.variable} ${jetbrainsMono.variable}`}>
+    <html lang="ru" className={jetbrainsMono.variable}>
       <body className="font-sans antialiased">
         <CartProvider>
-          <QuickViewProvider>{children}</QuickViewProvider>
+          <QuickViewProvider>
+            {children}
+            <FooterMount />
+            <ScrollToTopButton />
+          </QuickViewProvider>
         </CartProvider>
       </body>
     </html>

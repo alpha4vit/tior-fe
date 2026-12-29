@@ -1,11 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { CatalogImage } from "@/components/CatalogImage";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 import type { ProductDto, ProductVariantDto } from "@/types/catalog";
-import { calculateDisplayPrice, getVariantSpecs } from "@/services/catalog-api";
+import {
+  calculateDisplayPrice,
+  defaultVariant,
+  finishLabel,
+  finishSizeOptions,
+  getVariantSpecs,
+  isCoatingVariantProduct,
+  isFinishSelectorProduct,
+  isIndividualSizeVariant,
+  isSizeVariantProduct,
+  materialLabel,
+  materialOptionsForSize,
+  productFinishOptions,
+  productMinPriceByn,
+  productSizeOptions,
+  variantMaterial,
+  variantSizeLabel,
+} from "@/services/catalog-api";
 import { buildCartItem, useCart } from "@/context/CartContext";
 
 function formatByn(value: number): string {
@@ -19,13 +37,76 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id);
+  // Size-variant products (типоразмеры): pills instead of colour circles
+  const sizeOptions = productSizeOptions(product);
+  const sizeMode = isSizeVariantProduct(product);
+  // Штакетник profiles: coating chips (Mono/Duo/Polimer) instead of swatches
+  const coatingMode = isCoatingVariantProduct(product);
+  const sizeStripRef = useRef<HTMLDivElement | null>(null);
+  const [sizeStrip, setSizeStrip] = useState({
+    scrollable: false,
+    atStart: true,
+    atEnd: true,
+  });
+
+  const [variantId, setVariantId] = useState(defaultVariant(product)?.id);
   const [qty, setQty] = useState(1);
   const { items, addItem, updateQuantity } = useCart();
 
+  useEffect(() => {
+    const el = sizeStripRef.current;
+    if (!el || !(sizeMode || coatingMode)) return;
+    const update = () =>
+      setSizeStrip({
+        scrollable: el.scrollWidth > el.clientWidth + 1,
+        atStart: el.scrollLeft <= 1,
+        atEnd: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1,
+      });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [product.id, sizeMode, coatingMode, sizeOptions.length, variantId]);
+
+  // Edge fade mask: only fades an edge while more pills remain beyond it.
+  const sizeStripMask =
+    !sizeStrip.scrollable || (sizeStrip.atStart && sizeStrip.atEnd)
+      ? undefined
+      : `linear-gradient(to right, ${
+          sizeStrip.atStart ? "black" : "transparent"
+        } 0, black 24px, black calc(100% - 24px), ${
+          sizeStrip.atEnd ? "black" : "transparent"
+        } 100%)`;
+
   const variant: ProductVariantDto | undefined =
-    product.variants.find((v) => v.id === variantId) ?? product.variants[0];
+    product.variants.find((v) => v.id === variantId) ?? defaultVariant(product);
   if (!variant) return null;
+
+  // Active size (типоразмер) and material for rancho/ю-коллекция products.
+  const activeSize = variantSizeLabel(variant) ?? undefined;
+  const activeMaterial = variantMaterial(variant);
+  const materialOptions = sizeMode
+    ? materialOptionsForSize(product, activeSize ?? "")
+    : [];
+
+  // When the user picks a size, reset material to the first available for
+  // that size; when the user picks a material, keep the size.
+  useEffect(() => {
+    if (!sizeMode || materialOptions.length <= 1) return;
+    const current = variantMaterial(variant);
+    if (!materialOptions.includes(current)) {
+      const target = product.variants.find(
+        (v) =>
+          variantSizeLabel(v) === activeSize &&
+          variantMaterial(v) === materialOptions[0]
+      );
+      if (target) setVariantId(target.id);
+    }
+  }, [activeSize, materialOptions, product, variant]);
 
   // Live cart quantity for the selected variant (0 = not in cart yet)
   const cartQty =
@@ -41,6 +122,39 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   };
 
   const resolved = getVariantSpecs(product, variant);
+
+  const distinctColors = new Set(product.variants.map((v) => v.colorName));
+  const uniformColor = distinctColors.size <= 1;
+  const uniqueColors = [...distinctColors];
+
+  // Finish groups («Серый»/«FreeColor») → mini toggle + per-finish sizes
+  const finishMode = isFinishSelectorProduct(product);
+  const finishes = finishMode ? productFinishOptions(product) : [];
+  const activeFinish = variant.colorName;
+  const cardSizes = finishMode
+    ? finishSizeOptions(product, activeFinish)
+    : sizeOptions;
+  const minPrice = finishMode ? productMinPriceByn(product) : null;
+
+  const pickFinish = (finish: string) => {
+    const sizes = finishSizeOptions(product, finish);
+    const target = product.variants.find(
+      (v) => v.colorName === finish && variantSizeLabel(v) === sizes[0]
+    );
+    if (target) setVariantId(target.id);
+  };
+
+  const pickVariant = (size?: string, material?: string) => {
+    let pool = product.variants;
+    if (size) pool = pool.filter((v) => variantSizeLabel(v) === size);
+    if (material) pool = pool.filter((v) => variantMaterial(v) === material);
+    const target =
+      pool.find((v) => v.id === variant.id) ??
+      pool.find((v) => variantSizeLabel(v) === activeSize) ??
+      pool[0];
+    if (target) setVariantId(target.id);
+  };
+
   const consumption = resolved.consumptionPerM2;
   const hasConsumption = consumption != null && consumption > 0;
   const pallets = resolved.itemsPerPallet;
@@ -57,7 +171,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
     resolved.specs.dimensions,
     resolved.specs.strengthGrade,
     resolved.specs.frostResistance,
-  ].filter(Boolean);
+  ].filter((s) => s != null && s !== "" && s !== "—");
 
   const helperParts: string[] = [];
   if (hasConsumption && product.baseUnit === "PCS") {
@@ -69,6 +183,9 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   if (hasPallets) {
     helperParts.push(`${pallets} шт/поддон`);
   }
+
+  // «Цена по запросу»: explicit flag OR a zero price (custom orders).
+  const onRequest = variant.onRequest === true || variant.priceByn <= 0;
 
   const addToCart = () => {
     addItem(buildCartItem(product, variant), qty);
@@ -118,7 +235,18 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </button>
         </h3>
         <p className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-white/50 sm:text-[12px]">
-          {product.brand} · {variant.colorName} · {variant.surfaceFinish}
+          {(product.subcategorySlug ?? "").startsWith("rancho")
+            ? `${product.brand} · ${activeSize} · Материал: ${materialLabel(activeMaterial)}`
+            : product.variants.length === 1 &&
+            product.variants[0].colorName === "Стандарт"
+              ? product.brand
+              : uniformColor
+                ? product.brand
+                : finishMode
+                  ? `${product.brand} · ${finishLabel(variant.colorName)}`
+                  : coatingMode
+                    ? `${product.brand} · ${variant.surfaceFinish}`
+                    : `${product.brand} · ${variant.colorName} · ${variant.surfaceFinish}`}
         </p>
         {product.shortDescription && (
           <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-white/60">
@@ -126,7 +254,230 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </p>
         )}
 
-        {/* Swatches */}
+        {/* Spec strip — hidden entirely when no real specs exist */}
+        {specParts.length > 0 && (
+        <p className="mt-2 truncate border-t border-white/10 pt-2 font-mono text-[10px] tabular-nums text-white/50 sm:mt-3 sm:pt-3 sm:text-xs">
+          {specParts.join(" · ")}
+        </p>
+        )}
+
+        {/* Price + selectors + CTA pinned to bottom — variant pickers live
+            inside the pinned block so they sit flush above the price and
+            never drift with title/description length */}
+        <div className="mt-auto pt-3">
+
+        {/* Finish toggle (Серый/FreeColor) — compact preview on unified cards */}
+        {sizeMode && finishMode && (
+          <div className="mt-2 flex items-center gap-1 sm:mt-3">
+            {finishes.map((f) => {
+              const active = f === activeFinish;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => pickFinish(f)}
+                  className={`flex h-8 items-center justify-center whitespace-nowrap rounded-md border px-2 font-mono text-[10px] tabular-nums transition-spec ${
+                    active
+                      ? "border-[#E07A22] bg-[#E07A22]/15 text-[#E07A22]"
+                      : "border-white/15 text-white/55 hover:border-white/30"
+                  }`}
+                >
+                  {finishLabel(f)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Size strip (типоразмеры) — single fixed-height snap-scroll row,
+            edge fade while more sizes remain; colour×size keeps swatches below */}
+        {sizeMode && (
+          <div
+            ref={sizeStripRef}
+            style={
+              sizeStripMask
+                ? {
+                    maskImage: sizeStripMask,
+                    WebkitMaskImage: sizeStripMask,
+                  }
+                : undefined
+            }
+            className="no-scrollbar mt-2 flex snap-x snap-mandatory items-center justify-start gap-1 overflow-x-auto overscroll-x-contain [touch-action:pan-x] sm:mt-3"
+          >
+            {cardSizes.map((s) => {
+              const active = s === activeSize;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  title={s}
+                  onClick={() => pickVariant(s)}
+                  className={`h-7 max-w-[10rem] shrink-0 snap-start touch-manipulation overflow-hidden text-ellipsis whitespace-nowrap rounded-md border px-2.5 font-mono text-[11px] tabular-nums transition-spec active:scale-[0.96] ${
+                    active
+                      ? "border-[#E07A22] bg-[#E07A22]/15 text-[#E07A22]"
+                      : "border-white/15 text-white/65 hover:border-white/30"
+                  }`}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Материал — rancho Ю-коллекция (полиэстер / полиэфир). Чипы
+            только когда у размера есть выбор; snap-скролл вместо
+            flex-wrap, чтобы на узких экранах не было второй строки.
+            Единственный материал уже виден в подписи «Материал: …» выше. */}
+        {sizeMode &&
+          (product.subcategorySlug ?? "").startsWith("rancho") &&
+          materialOptions.length > 1 && (
+          <div className="no-scrollbar mt-2 flex snap-x snap-mandatory items-center justify-start gap-1.5 overflow-x-auto overscroll-x-contain [touch-action:pan-x] sm:mt-2.5">
+            {materialOptions.map((m) => {
+              const active = activeMaterial === m;
+              const rep = product.variants.find(
+                (v) =>
+                  variantMaterial(v) === m &&
+                  variantSizeLabel(v) === activeSize
+              )!;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={active}
+                  title={materialLabel(m)}
+                  onClick={() => pickVariant(activeSize, m)}
+                  className={`flex h-7 max-w-[10rem] shrink-0 snap-start touch-manipulation items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-md border px-2.5 font-mono text-[11px] tabular-nums transition-spec active:scale-[0.96] ${
+                    active
+                      ? "border-[#E07A22] bg-[#E07A22]/15 text-[#E07A22]"
+                      : "border-white/15 text-white/65 hover:border-white/30"
+                  } ${!rep?.inStock ? "opacity-40" : ""}`}
+                >
+                  {materialLabel(m)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Compact made-to-order caption under the size strip — only for
+            individual/custom sizes, not numeric типоразмеры on request
+            (ранчо Ю100/Ю300 просто показывают «Цена по запросу»). */}
+        {sizeMode && isIndividualSizeVariant(variant) && (
+          <p className="mt-1.5 text-[11px] leading-snug text-[#E07A22]/80">
+            {/\d/.test(variantSizeLabel(variant) ?? "")
+              ? "Длина X — рассчитывается индивидуально под пролёт"
+              : "Индивидуальный размер — расчёт под ваш периметр"}
+          </p>
+        )}
+
+        {/* Colour swatches for size×colour matrix products (finish groups
+            use the mini toggle above instead). Ранчо Ю-коллекция выбирает
+            материал отдельным сегментом выше, а не цветными кружками. */}
+        {sizeMode &&
+          !uniformColor &&
+          !finishMode &&
+          !(product.subcategorySlug ?? "").startsWith("rancho") && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-2.5 sm:gap-2">
+            {uniqueColors.map((color) => {
+              // Цвет недоступен в активном типоразмере — показываем
+              // перечёркнутый disabled-свотч, как в карточке товара.
+              const enabled = product.variants.some(
+                (v) =>
+                  v.colorName === color &&
+                  variantSizeLabel(v) === activeSize
+              );
+              const rep =
+                product.variants.find(
+                  (v) =>
+                    v.colorName === color &&
+                    variantSizeLabel(v) === activeSize
+                ) ??
+                product.variants.find((v) => v.colorName === color)!;
+              const active = variant.colorName === color;
+              return (
+                <motion.button
+                  key={color}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={color}
+                  title={
+                    enabled
+                      ? color
+                      : `${color} — нет в типоразмере ${activeSize ?? ""}`
+                  }
+                  disabled={!enabled}
+                  whileTap={enabled ? { scale: 0.9 } : undefined}
+                  onClick={() =>
+                    pickVariant(activeSize ?? undefined, color)
+                  }
+                  style={{ backgroundColor: rep.swatchHex }}
+                  className={`relative h-4 w-4 overflow-hidden rounded-full transition-transform duration-200 sm:h-5 sm:w-5 ${
+                    active
+                      ? "border-2 border-[#E07A22] shadow-[0_0_0_2px_#1A1A1D,0_0_0_4px_#E07A22]"
+                      : "border-2 border-white/15 hover:scale-110 hover:z-10"
+                  } ${!rep.inStock || !enabled ? "opacity-40 border-dashed" : ""} ${!enabled ? "cursor-not-allowed" : ""}`}
+                >
+                  {!enabled && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-1/2 h-[2px] w-[160%] -translate-x-1/2 -translate-y-1/2 rotate-[-45deg] rounded-full bg-[#E07A22]"
+                    />
+                  )}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Покрытие strip — штакетник/жалюзи покрытия (Mono/Duo/Polimer):
+            same single-row snap-scroll + edge fade as the size pills */}
+        {!sizeMode && coatingMode && (
+          <div
+            ref={sizeStripRef}
+            style={
+              sizeStripMask
+                ? {
+                    maskImage: sizeStripMask,
+                    WebkitMaskImage: sizeStripMask,
+                  }
+                : undefined
+            }
+            className="no-scrollbar mt-2 flex snap-x snap-mandatory items-center justify-start gap-1 overflow-x-auto overscroll-x-contain [touch-action:pan-x] sm:mt-3 sm:gap-1.5"
+          >
+            {product.variants.map((v) => {
+              const active = v.id === variant.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={active}
+                  title={v.surfaceFinish}
+                  onClick={() => setVariantId(v.id)}
+                  className={`h-7 max-w-[10rem] shrink-0 snap-start touch-manipulation overflow-hidden text-ellipsis whitespace-nowrap rounded-md border px-2.5 font-mono text-[11px] tabular-nums transition-spec active:scale-[0.96] sm:h-8 ${
+                    active
+                      ? "border-[#E07A22] bg-[#E07A22]/15 text-[#E07A22]"
+                      : "border-white/15 text-white/65 hover:border-white/30"
+                  } ${!v.inStock ? "opacity-40" : ""}`}
+                >
+                  {v.colorName}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Swatches — hidden for a single generic «Стандарт» variant,
+            size-variant products (pills above replace them) and
+            coating products (ПОКРЫТИЕ chips above) */}
+        {!sizeMode &&
+          !coatingMode &&
+          !(
+            product.variants.length === 1 &&
+            product.variants[0].colorName === "Стандарт"
+          ) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3 sm:gap-2">
           {product.variants.map((v) => {
             const active = v.id === variant.id;
@@ -150,24 +501,33 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           })}
 
         </div>
+        )}
 
-        {/* Spec strip */}
-        <p className="mt-2 truncate border-t border-white/10 pt-2 font-mono text-[10px] tabular-nums text-white/50 sm:mt-3 sm:pt-3 sm:text-xs">
-          {specParts.join(" · ")}
-        </p>
-
-        {/* Price + CTA pinned to bottom */}
-        <div className="mt-auto pt-3">
         {/* Price */}
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="mt-3 flex items-baseline justify-between gap-2 sm:mt-4">
           <span
             aria-live="polite"
-            className="font-mono text-[15px] font-medium tabular-nums text-white sm:text-[18px]"
+            className={`font-mono text-[15px] font-medium tabular-nums sm:text-[18px] ${
+              onRequest ? "text-[#E07A22]" : "text-white"
+            }`}
           >
-            {formatByn(variant.priceByn)}{" "}
-            <span className="text-[11px] font-normal text-white/50 sm:text-[13px]">
-              {primaryUnit}
-            </span>
+            {onRequest ? (
+              "Цена по запросу"
+            ) : finishMode && minPrice != null ? (
+              <>
+                от {formatByn(minPrice)}{" "}
+                <span className="text-[11px] font-normal text-white/50 sm:text-[13px]">
+                  {primaryUnit}
+                </span>
+              </>
+            ) : (
+              <>
+                {formatByn(variant.priceByn)}{" "}
+                <span className="text-[11px] font-normal text-white/50 sm:text-[13px]">
+                  {primaryUnit}
+                </span>
+              </>
+            )}
           </span>
         </div>
         <p className="mt-0.5 min-h-[1rem] truncate font-mono text-[11px] tabular-nums whitespace-nowrap text-white/55 sm:text-xs">
@@ -179,8 +539,17 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </p>
         )}
 
-        {/* CTA — desktop: stepper + button side by side */}
+        {/* CTA — desktop: stepper + button side by side (on-request → quote link) */}
         <div className="mt-3 hidden items-center gap-2 sm:flex">
+          {onRequest ? (
+            <Link
+              href="/calculator"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#E07A22] px-3 py-2 text-[13px] font-medium text-[#111113] transition-spec hover:bg-[#F08A32]"
+            >
+              Заказать расчёт →
+            </Link>
+          ) : (
+          <>
           <div
             role="group"
             aria-label="Количество"
@@ -224,10 +593,20 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             <ShoppingCart size={14} strokeWidth={1.5} aria-hidden="true" />
             {inCart ? "В корзине" : "В корзину"}
           </motion.button>
+          </>
+          )}
         </div>
 
         {/* CTA — mobile: compact full-width button → inline stepper after add */}
         <div className="mt-2 sm:hidden">
+          {onRequest ? (
+            <Link
+              href="/calculator"
+              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#E07A22] px-2 text-[12px] font-semibold text-[#111113] transition-spec hover:bg-[#F08A32]"
+            >
+              Заказать расчёт →
+            </Link>
+          ) : (
           <AnimatePresence mode="wait" initial={false}>
             {inCart ? (
               <motion.div
@@ -283,6 +662,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               </motion.button>
             )}
           </AnimatePresence>
+          )}
         </div>
         </div>
       </div>

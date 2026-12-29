@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpDown, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ArrowUpDown, SlidersHorizontal } from "lucide-react";
 import type {
-  CatalogQueryParams,
   PageResponse,
   ProductDto,
   ProductSort,
@@ -43,21 +42,32 @@ interface CatalogBrowserProps {
   initialData: PageResponse<ProductDto>;
 }
 
+const PAGE_SIZE = 12;
+
 export function CatalogBrowser({
   categorySlug,
   subcategorySlug,
   initialData,
 }: CatalogBrowserProps) {
-  const [data, setData] = useState<PageResponse<ProductDto>>(initialData);
+  const [items, setItems] = useState<ProductDto[]>(initialData.content);
+  const [meta, setMeta] = useState({
+    total: initialData.totalElements,
+    totalPages: initialData.totalPages,
+    facets: initialData.facets,
+  });
+  const [page, setPage] = useState(0); // last loaded page index
   const [filters, setFilters] = useState<CatalogFilters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<ProductSort>("popular");
-  const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const { openQuickView } = useQuickView();
+  const criteriaRef = useRef("");
+  const mountedRef = useRef(false);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
 
-  const query: CatalogQueryParams = useMemo(
+  const criteria = useMemo(
     () => ({
       categorySlug,
       subcategorySlug,
@@ -71,41 +81,129 @@ export function CatalogBrowser({
       strengthGrades: filters.strengthGrades.length
         ? filters.strengthGrades
         : undefined,
+      brands: filters.brands.length ? filters.brands : undefined,
+      equipmentTypes: filters.equipmentTypes.length
+        ? filters.equipmentTypes
+        : undefined,
+      materials: filters.materials.length ? filters.materials : undefined,
       sort,
-      page,
-      size: 12,
     }),
-    [categorySlug, subcategorySlug, search, filters, sort, page]
+    [categorySlug, subcategorySlug, search, filters, sort]
   );
+  const criteriaKey = useMemo(() => JSON.stringify(criteria), [criteria]);
 
+  // Refetch page 0 whenever filters/sort/search change (skip first mount —
+  // initialData is already page 0 of the same query).
   useEffect(() => {
+    const isNew = criteriaRef.current !== criteriaKey;
+    criteriaRef.current = criteriaKey;
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
     let cancelled = false;
     setLoading(true);
-    getCatalogProducts(query).then((result) => {
-      if (!cancelled) {
-        setData(result);
+    getCatalogProducts({ ...criteria, page: 0, size: PAGE_SIZE }).then(
+      (result) => {
+        if (cancelled) return;
+        setItems(result.content);
+        setMeta({
+          total: result.totalElements,
+          totalPages: result.totalPages,
+          facets: result.facets,
+        });
+        setPage(0);
         setLoading(false);
       }
-    });
+    );
     return () => {
       cancelled = true;
     };
-  }, [query]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [criteriaKey]);
+
+  const hasMore = items.length < meta.total;
+
+  const loadMore = useCallback(() => {
+    if (loading || loadingMore || !hasMore) return;
+    const next = page + 1;
+    setLoadingMore(true);
+    getCatalogProducts({ ...criteria, page: next, size: PAGE_SIZE }).then(
+      (result) => {
+        setItems((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [
+            ...prev,
+            ...result.content.filter((p) => !seen.has(p.id)),
+          ];
+        });
+        setMeta({
+          total: result.totalElements,
+          totalPages: result.totalPages,
+          facets: result.facets,
+        });
+        setPage(next);
+        setLoadingMore(false);
+      }
+    );
+  }, [criteria, page, hasMore, loading, loadingMore]);
+
+  // Infinite scroll sentinel.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { rootMargin: "450px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loadMore, items.length]);
+
+  // Starts the smooth scroll immediately on the user gesture — in parallel
+  // with the refetch — instead of waiting for the response.
+  const scrollResultsIntoView = useCallback(() => {
+    const el = resultsTopRef.current;
+    if (el && el.getBoundingClientRect().top < 80) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
 
   const updateFilters = (next: CatalogFilters) => {
+    scrollResultsIntoView();
     setFilters(next);
     setPage(0);
   };
 
+  const activeFilterCount =
+    filters.formats.length +
+    filters.finishes.length +
+    filters.hollowness.length +
+    filters.strengthGrades.length +
+    filters.brands.length +
+    filters.equipmentTypes.length +
+    filters.materials.length +
+    (filters.inStockOnly ? 1 : 0) +
+    (filters.minPrice !== undefined || filters.maxPrice !== undefined ? 1 : 0);
+
   const sidebar = (
-    <FilterSidebar facets={data.facets} filters={filters} onChange={updateFilters} />
+    <FilterSidebar
+      facets={meta.facets}
+      filters={filters}
+      onChange={updateFilters}
+      categorySlug={categorySlug}
+    />
   );
 
   const drawerSidebar = (
     <FilterSidebar
-      facets={data.facets}
+      facets={meta.facets}
       filters={filters}
       onChange={updateFilters}
+      categorySlug={categorySlug}
       onClose={() => setSidebarOpen(false)}
     />
   );
@@ -122,9 +220,15 @@ export function CatalogBrowser({
           >
             <SlidersHorizontal size={14} strokeWidth={1.5} aria-hidden="true" />
             Фильтры
-            <span className="font-mono text-[12px] tabular-nums text-white/50">
-              · {data.totalElements}
-            </span>
+            {activeFilterCount > 0 ? (
+              <span className="rounded-md bg-[#E07A22] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#111113]">
+                {activeFilterCount}
+              </span>
+            ) : (
+              <span className="font-mono text-[12px] tabular-nums text-white/50">
+                · {meta.total}
+              </span>
+            )}
           </button>
 
           <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/10 bg-[#1A1A1D] px-3 py-2">
@@ -140,6 +244,7 @@ export function CatalogBrowser({
             <select
               value={sort}
               onChange={(e) => {
+                scrollResultsIntoView();
                 setSort(e.target.value as ProductSort);
                 setPage(0);
               }}
@@ -159,6 +264,7 @@ export function CatalogBrowser({
           type="search"
           value={search}
           onChange={(e) => {
+            scrollResultsIntoView();
             setSearch(e.target.value);
             setPage(0);
           }}
@@ -171,14 +277,19 @@ export function CatalogBrowser({
           aria-live="polite"
           className="hidden font-mono text-[12px] tabular-nums text-white/50 lg:inline"
         >
-          {data.totalElements}{" "}
-          {pluralizeRu(data.totalElements, ["позиция", "позиции", "позиций"])}
+          {meta.total}{" "}
+          {pluralizeRu(meta.total, ["позиция", "позиции", "позиций"])}
         </span>
       </div>
 
-      <div className="flex gap-6">
-        {/* Desktop sidebar */}
-        <aside className="hidden w-[280px] shrink-0 lg:block">{sidebar}</aside>
+      <div ref={resultsTopRef} className="scroll-mt-24 flex gap-6">
+        {/* Desktop sidebar — column stretches full height; inner wrapper is
+            the sticky scroller so appends never re-anchor it */}
+        <aside className="hidden w-[280px] shrink-0 lg:block lg:self-stretch">
+          <div className="thin-scrollbar lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:will-change-transform">
+            {sidebar}
+          </div>
+        </aside>
 
         {/* Mobile drawer */}
         <AnimatePresence>
@@ -215,7 +326,7 @@ export function CatalogBrowser({
 
         {/* Grid */}
         <div className="min-w-0 flex-1">
-          {data.content.length === 0 ? (
+          {items.length === 0 && !loading ? (
             <div className="rounded-2xl border border-dashed border-white/15 bg-[#1A1A1D]/50 p-10 text-center">
               <p className="text-[15px] text-white/60">
                 По выбранным фильтрам товаров не найдено.
@@ -223,6 +334,7 @@ export function CatalogBrowser({
               <button
                 type="button"
                 onClick={() => {
+                  scrollResultsIntoView();
                   setFilters(EMPTY_FILTERS);
                   setSearch("");
                   setPage(0);
@@ -234,15 +346,14 @@ export function CatalogBrowser({
             </div>
           ) : (
             <motion.div
-              key={data.page}
               variants={gridVariants}
               initial="hidden"
               animate="show"
-              className={`grid grid-cols-2 items-stretch gap-2.5 transition-opacity duration-150 sm:gap-5 lg:grid-cols-3 ${
+              className={`grid grid-cols-2 items-stretch gap-2.5 [overflow-anchor:none] transition-opacity duration-150 sm:gap-5 lg:grid-cols-3 ${
                 loading ? "opacity-60" : "opacity-100"
               }`}
             >
-              {data.content.map((product) => (
+              {items.map((product) => (
                 <motion.div key={product.id} variants={cardVariants}>
                   <ProductCard
                     product={product}
@@ -253,36 +364,40 @@ export function CatalogBrowser({
             </motion.div>
           )}
 
-          {/* Pagination */}
-          {data.totalPages > 1 && (
-            <nav
-              aria-label="Пагинация"
-              className="mt-6 flex items-center justify-center gap-2"
-            >
+          {/* Infinite scroll sentinel + progress + manual fallback */}
+          {hasMore && (
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <div
+                ref={sentinelRef}
+                aria-hidden="true"
+                className="h-px w-full"
+              />
+              <p className="font-mono text-[12px] tabular-nums text-white/50">
+                Показано {items.length} из {meta.total}
+              </p>
+              <div className="h-0.5 w-full max-w-xs overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#E07A22] transition-[width] duration-300 ease-out"
+                  style={{
+                    width: `${
+                      meta.total > 0
+                        ? Math.min(100, (items.length / meta.total) * 100)
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
               <button
                 type="button"
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                aria-label="Предыдущая страница"
-                className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-mono text-[13px] tabular-nums text-white/70 transition-spec hover:border-[#E07A22]/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="rounded-xl border border-white/15 bg-white/[0.06] px-5 py-2.5 font-mono text-[13px] tabular-nums text-white/80 backdrop-blur-md transition-spec hover:border-[#E07A22]/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <ChevronLeft size={14} strokeWidth={1.5} />
-                Назад
+                {loadingMore
+                  ? "Загрузка…"
+                  : `Показать ещё (${meta.total - items.length})`}
               </button>
-              <span className="font-mono text-[13px] tabular-nums text-white/50">
-                {page + 1} / {data.totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={page >= data.totalPages - 1}
-                onClick={() => setPage((p) => p + 1)}
-                aria-label="Следующая страница"
-                className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-mono text-[13px] tabular-nums text-white/70 transition-spec hover:border-[#E07A22]/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-              >
-                Вперёд
-                <ChevronRight size={14} strokeWidth={1.5} />
-              </button>
-            </nav>
+            </div>
           )}
         </div>
       </div>

@@ -196,13 +196,16 @@ interface FenceQuoteDrawerProps {
   onClose: () => void;
   /** Pre-select a fence system (card CTA or subcategory page). */
   initialFenceSlug?: string;
+  /** Pre-fill the collection name (e.g. "STRONG-коллекция") from a collection card. */
+  initialCollection?: string;
 }
 
-export function FenceQuoteDrawer({ open, onClose, initialFenceSlug }: FenceQuoteDrawerProps) {
+export function FenceQuoteDrawer({ open, onClose, initialFenceSlug, initialCollection }: FenceQuoteDrawerProps) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [consent, setConsent] = useState(false);
+  const [collection, setCollection] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [done, setDone] = useState(false);
   const [refId, setRefId] = useState("");
@@ -236,6 +239,7 @@ export function FenceQuoteDrawer({ open, onClose, initialFenceSlug }: FenceQuote
     setStep(1);
     setDirection(1);
     setConsent(false);
+    setCollection(initialCollection ?? "");
     setAttempted(false);
     setDone(false);
     setRefId("");
@@ -248,7 +252,7 @@ export function FenceQuoteDrawer({ open, onClose, initialFenceSlug }: FenceQuote
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [open, initialFenceSlug, onClose]);
+  }, [open, initialFenceSlug, initialCollection, onClose]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -265,10 +269,21 @@ export function FenceQuoteDrawer({ open, onClose, initialFenceSlug }: FenceQuote
       setAttempted(true);
       return;
     }
-    setRefId(
-      `TIOR-F-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-    );
+    const id = `TIOR-F-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    setRefId(id);
     setDone(true);
+    void fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        refId: id,
+        section: "fence",
+        phone: form.phone,
+        name: form.name,
+        city: form.city,
+        payload: { ...form, consent, collection: collection || undefined },
+      }),
+    }).catch(() => {});
   };
 
   if (!mounted) return null;
@@ -560,7 +575,8 @@ export function FenceQuoteDrawer({ open, onClose, initialFenceSlug }: FenceQuote
                         />
                       </div>
                       <div className="rounded-lg border border-[#E07A22]/25 bg-[#E07A22]/[0.06] p-3 font-mono text-[11px] leading-relaxed text-white/55">
-                        {form.fenceType} · {form.objectType} ·{" "}
+                        {form.fenceType}
+                        {collection ? ` — ${collection}` : ""} · {form.objectType} ·{" "}
                         {form.lengthM || "—"} м × {form.heightM || "—"} м ·{" "}
                         {form.filling} · {form.columns}
                         {form.gates ? ` · ${form.gates}` : ""}

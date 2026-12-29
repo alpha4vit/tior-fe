@@ -62,7 +62,7 @@ export default function V1Page() {
       <main className="mx-auto max-w-container px-4 py-6 lg:px-6">
         <nav aria-label="Категории каталога" className="mb-4 hidden md:block">
           <ol className="flex flex-wrap items-center gap-y-2 font-mono text-[13px] tabular-nums text-text-secondary">
-            {[...navCategories, { label: "Монтаж и доставка", href: "/catalog/montazh" }].map(
+            {[...navCategories, { label: "Монтаж", href: "/catalog/montazh" }].map(
               (cat, i, arr) => (
                 <li key={cat.href} className="flex items-center gap-6">
                   <Link

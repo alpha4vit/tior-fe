@@ -19,7 +19,7 @@ const [zabory, kirpich, proflist, vorota, avtomatika, komplektuyushchie] =
 
 const navCategories = [
   ...CATALOG_TREE.map((c) => ({ label: c.title, href: c.href })),
-  { label: "Монтаж и доставка", href: "/catalog/montazh" },
+  { label: "Монтаж", href: "/catalog/montazh" },
 ];
 
 const sectionPills = (category: CatalogCategory, limit = 4) =>

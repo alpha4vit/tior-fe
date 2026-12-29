@@ -44,13 +44,6 @@ export default function CatalogLayout({
       </div>
 
       {children}
-
-      <footer className="border-t border-white/10 py-6">
-        <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-2 px-4 font-mono text-[13px] tabular-nums text-white/40 lg:px-6">
-          <span>© 2026 TIOR · Минск, Беларусь</span>
-          <span>Цены в BYN · Наличие обновлено сегодня</span>
-        </div>
-      </footer>
     </div>
   );
 }

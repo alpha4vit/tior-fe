@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const metadata: Metadata = {
   title: "Политика обработки персональных данных — TIOR",
@@ -27,7 +26,7 @@ const SECTIONS = [
     title: "3. Цели и правовые основания обработки",
     body: [
       "Персональные данные обрабатываются в следующих целях:",
-      "• консультирование по продукции и услугам;\n• расчёт стоимости материалов и конструкций;\n• организация выезда инженера на бесплатный замер;\n• оформление и доставка заказов по Минску и Республике Беларусь.",
+      "• консультирование по продукции и услугам;\n• расчёт стоимости материалов и конструкций;\n• организация выезда инженера на бесплатный замер;\n• оформление заказов по Минску и Республике Беларусь.",
       "Правовым основанием обработки является согласие субъекта персональных данных (ст. 5 Закона РБ № 99-З), выраженное установкой отметки в форме заявки.",
     ],
   },
@@ -35,7 +34,7 @@ const SECTIONS = [
     title: "4. Сроки хранения и передача третьим лицам",
     body: [
       "Персональные данные хранятся до достижения целей обработки либо до отзыва согласия Пользователем, после чего подлежат удалению или обезличиванию.",
-      "Передача персональных данных третьим лицам не осуществляется, за исключением случаев оформления заказа с доставкой, когда данные передаются службе доставки в объёме, необходимом для исполнения заказа.",
+      "Передача персональных данных третьим лицам не осуществляется.",
     ],
   },
   {
@@ -51,18 +50,15 @@ const SECTIONS = [
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 lg:px-6">
-      <nav
-        aria-label="Хлебные крошки"
-        className="flex items-center gap-1 font-mono text-[11px] text-white/40"
-      >
-        <Link href="/" className="transition-colors hover:text-white/70">
-          Главная
-        </Link>
-        <ChevronRight size={11} aria-hidden="true" />
-        <span className="text-white/70">Политика обработки персональных данных</span>
-      </nav>
+      <Breadcrumbs
+        className="mb-3"
+        items={[
+          { href: "/", label: "Главная" },
+          { label: "Политика обработки персональных данных" },
+        ]}
+      />
 
-      <h1 className="mt-3 text-2xl font-bold tracking-tight text-white lg:text-3xl">
+      <h1 className="text-2xl font-bold tracking-tight text-white lg:text-3xl">
         Политика обработки персональных данных
       </h1>
       <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-white/40">

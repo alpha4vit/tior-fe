@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, BadgeCheck, ChevronRight, Ruler, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Ruler, ShieldCheck } from "lucide-react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GATE_SYSTEMS, type GateSystem } from "@/data/gates-data";
 import { GateQuoteDrawer } from "./GateQuoteDrawer";
 import { GatesSeoAccordion } from "./GatesSeoAccordion";
@@ -25,9 +25,30 @@ const WORKFLOW = [
 
 const bySlug = (slug: string) => GATE_SYSTEMS.find((g) => g.slug === slug)!;
 
-/** Unified Dark Liquid Glass CTA — copper reserved for the quote tile */
-const LIQUID_CTA =
-  "flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 font-medium text-white backdrop-blur-md transition-all hover:border-[#E07A22] hover:bg-[#E07A22] active:bg-[#E07A22]";
+/** Signature top-right corner arrow — clean borderless style, matches Home Page Bento. */
+function CornerArrow({ copper = false }: { copper?: boolean }) {
+  return (
+    <ArrowUpRight
+      size={16}
+      aria-hidden="true"
+      className={`pointer-events-none absolute right-4 top-4 z-20 h-4 w-4 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-5 sm:w-5 ${
+        copper
+          ? "text-white/85 group-hover:text-white"
+          : "text-white/60 group-hover:text-[#E07A22]"
+      }`}
+    />
+  );
+}
+
+/** Keyboard activation for clickable cards (Enter / Space). */
+function quoteKeyDown(fn: () => void) {
+  return (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
 
 /** Full-bleed media + readability gradient shared by all photo tiles. */
 function TileBackdrop({ src, alt }: { src: string; alt: string }) {
@@ -95,11 +116,16 @@ function HeroTile({
       transition={{ duration: 0.25, ease: EASE }}
       className={tileCls(
         highlighted,
-        "col-span-2 row-span-1 flex min-h-[280px] flex-col justify-end p-3.5 sm:min-h-[340px] sm:p-5 lg:col-span-2 lg:row-span-2 lg:min-h-[480px] lg:p-7"
+        "col-span-2 row-span-1 flex min-h-[280px] cursor-pointer flex-col justify-end p-3.5 sm:min-h-[340px] sm:p-5 lg:col-span-2 lg:row-span-2 lg:min-h-[480px] lg:p-7"
       )}
+      role="button"
+      tabIndex={0}
+      onClick={() => onQuote(system.slug)}
+      onKeyDown={quoteKeyDown(() => onQuote(system.slug))}
     >
       <TileBackdrop src={system.image} alt={system.title} />
-      <div className="relative">
+      <CornerArrow />
+      <div className="relative pointer-events-none">
         {system.pillTag && (
           <span className="hidden rounded-full border border-[#E07A22]/50 bg-[#E07A22]/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E07A22] backdrop-blur-sm sm:inline-block">
             {system.pillTag}
@@ -144,14 +170,6 @@ function HeroTile({
             </span>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-3 w-fit px-4 py-2 text-[13px] sm:mt-5 sm:px-5 sm:py-2.5 sm:text-sm`}
-        >
-          Рассчитать по размерам <ArrowRight size={14} aria-hidden="true" />
-        </button>
       </div>
     </motion.article>
   );
@@ -178,11 +196,16 @@ function WideTile({
       transition={{ duration: 0.25, ease: EASE, delay: 0.03 }}
       className={tileCls(
         highlighted,
-        "col-span-1 flex min-h-[210px] flex-col justify-end p-3.5 sm:min-h-[230px] sm:p-5 lg:col-span-2 lg:row-span-1 lg:min-h-[230px] lg:p-6"
+        "col-span-1 flex min-h-[210px] cursor-pointer flex-col justify-end p-3.5 sm:min-h-[230px] sm:p-5 lg:col-span-2 lg:row-span-1 lg:min-h-[230px] lg:p-6"
       )}
+      role="button"
+      tabIndex={0}
+      onClick={() => onQuote(system.slug)}
+      onKeyDown={quoteKeyDown(() => onQuote(system.slug))}
     >
       <TileBackdrop src={system.image} alt={system.title} />
-      <div className="relative">
+      <CornerArrow />
+      <div className="relative pointer-events-none">
         {system.pillTag && (
           <span className="inline-flex whitespace-nowrap rounded-full border border-[#E07A22]/50 bg-[#E07A22]/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E07A22] backdrop-blur-sm">
             {system.pillTag}
@@ -211,13 +234,6 @@ function WideTile({
             </span>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-3 w-fit px-3.5 py-2 text-[12.5px]`}
-        >
-          Рассчитать <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
     </motion.article>
   );
@@ -247,10 +263,15 @@ function CompactTile({
       transition={{ duration: 0.25, ease: EASE, delay: 0.05 }}
       className={tileCls(
         highlighted,
-        "col-span-1 flex min-h-[190px] flex-col justify-end p-3.5 sm:min-h-[240px] sm:p-4 lg:min-h-[240px]"
+        "col-span-1 flex min-h-[190px] cursor-pointer flex-col justify-end p-3.5 sm:min-h-[240px] sm:p-4 lg:min-h-[240px]"
       )}
+      role="button"
+      tabIndex={0}
+      onClick={() => onQuote(system.slug)}
+      onKeyDown={quoteKeyDown(() => onQuote(system.slug))}
     >
       <TileBackdrop src={system.image} alt={system.title} />
+      <CornerArrow />
       {darkImage && (
         <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/85" />
       )}
@@ -288,13 +309,6 @@ function CompactTile({
             ))}
           </dl>
         )}
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} mt-2.5 px-3 py-1.5 text-[12px] sm:mt-3 sm:px-3.5 sm:py-2 sm:text-[12.5px]`}
-        >
-          Рассчитать <ArrowRight size={13} aria-hidden="true" />
-        </button>
       </div>
     </motion.article>
   );
@@ -310,7 +324,7 @@ function QuoteTile({ onQuote }: { onQuote: () => void }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: EASE, delay: 0.1 }}
-      className="group col-span-1 flex min-h-[190px] flex-col items-start justify-between overflow-hidden rounded-2xl border border-[#E07A22]/60 bg-[#B54918] p-3.5 text-left transition-spec hover:bg-[#c9571d] sm:min-h-[240px] sm:p-4 lg:order-last lg:min-h-[240px]"
+      className="group relative col-span-1 flex min-h-[190px] cursor-pointer flex-col items-start justify-between overflow-hidden rounded-2xl border border-[#E07A22]/60 bg-[#B54918] p-3.5 text-left transition-spec hover:bg-[#c9571d] sm:min-h-[240px] sm:p-4 lg:order-last lg:min-h-[240px]"
       style={{
         backgroundImage:
           "linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px)",
@@ -320,6 +334,7 @@ function QuoteTile({ onQuote }: { onQuote: () => void }) {
       <span className="font-mono text-[10px] uppercase tracking-wider text-white/60">
         TIOR · Заявка
       </span>
+      <CornerArrow copper />
       <span>
         <span className="block text-lg font-bold tracking-tight leading-snug text-white sm:text-xl lg:text-2xl">
           Бесплатный замер
@@ -353,10 +368,15 @@ function BannerTile({
       transition={{ duration: 0.25, ease: EASE, delay: 0.08 }}
       className={tileCls(
         highlighted,
-        "col-span-2 flex min-h-[170px] flex-col justify-center p-4 sm:p-5 lg:col-span-3 lg:row-span-1 lg:min-h-[190px] lg:p-7"
+        "col-span-2 flex min-h-[170px] cursor-pointer flex-col justify-center p-4 sm:p-5 lg:col-span-3 lg:row-span-1 lg:min-h-[190px] lg:p-7"
       )}
+      role="button"
+      tabIndex={0}
+      onClick={() => onQuote(system.slug)}
+      onKeyDown={quoteKeyDown(() => onQuote(system.slug))}
     >
       <TileBackdrop src={system.image} alt={system.title} />
+      <CornerArrow />
       <div className="absolute inset-0 bg-[#111113]/50" />
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
@@ -390,13 +410,6 @@ function BannerTile({
             ))}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onQuote(system.slug)}
-          className={`${LIQUID_CTA} w-fit shrink-0 px-5 py-2.5 text-[13px] sm:px-6 sm:py-3 sm:text-sm`}
-        >
-          Заказать замер / комплект <ArrowRight size={14} aria-hidden="true" />
-        </button>
       </div>
     </motion.article>
   );
@@ -437,16 +450,13 @@ export function GatesCatalogView({ activeSlug }: GatesCatalogViewProps) {
     <main className="mx-auto max-w-container px-4 pb-10 lg:px-6">
       {/* Mobile: compact header — breadcrumbs + H1, grid starts immediately */}
       <header className="pt-5 lg:hidden">
-        <nav
-          aria-label="Хлебные крошки"
-          className="flex items-center gap-1 font-mono text-[11px] text-white/40"
-        >
-          <Link href="/" className="transition-colors hover:text-white/70">
-            Главная
-          </Link>
-          <ChevronRight size={11} aria-hidden="true" />
-          <span className="text-white/70">Ворота и калитки</span>
-        </nav>
+        <Breadcrumbs
+          className="mb-3"
+          items={[
+            { href: "/", label: "Главная" },
+            { label: "Ворота и калитки" },
+          ]}
+        />
         <div className="mt-2 flex items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-white">
             Ворота и калитки
@@ -457,16 +467,13 @@ export function GatesCatalogView({ activeSlug }: GatesCatalogViewProps) {
 
       {/* Desktop: full hero */}
       <section className="hidden pt-8 lg:block lg:pt-12">
-        <nav
-          aria-label="Хлебные крошки"
-          className="flex items-center gap-1 font-mono text-[11px] text-white/40"
-        >
-          <Link href="/" className="transition-colors hover:text-white/70">
-            Главная
-          </Link>
-          <ChevronRight size={11} aria-hidden="true" />
-          <span className="text-white/70">Ворота и калитки</span>
-        </nav>
+        <Breadcrumbs
+          className="mb-3"
+          items={[
+            { href: "/", label: "Главная" },
+            { label: "Ворота и калитки" },
+          ]}
+        />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E07A22]/40 bg-[#E07A22]/10 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-[#E07A22]">
             <BadgeCheck size={13} aria-hidden="true" />

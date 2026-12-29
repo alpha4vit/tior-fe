@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CatalogCategory, CatalogSection } from "@/data/catalog-tree";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 interface CatalogHeaderProps {
   category: CatalogCategory;
@@ -12,38 +13,26 @@ export function CatalogHeader({ category, section }: CatalogHeaderProps) {
     ? category.description
     : category.description;
 
+  // Dedupe subcategory pills by normalized title — the tree may carry
+  // legacy alias sections pointing at the same canonical route.
+  const seenSections = new Set<string>();
+  const sections = category.sections.filter((s) => {
+    const key = s.title.trim().replace(/\s+/g, " ").toUpperCase();
+    if (seenSections.has(key)) return false;
+    seenSections.add(key);
+    return true;
+  });
+
   return (
     <div className="pt-6">
-      <nav aria-label="Хлебные крошки">
-        <ol className="flex flex-wrap items-center gap-2 font-mono text-[12px] tabular-nums text-white/50">
-          <li>
-            <Link href="/" className="transition-colors hover:text-white">
-              Главная
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-white/25">
-            /
-          </li>
-          <li>
-            <Link
-              href={category.href}
-              className={`transition-colors hover:text-white ${
-                section ? "" : "text-white"
-              }`}
-            >
-              {category.title}
-            </Link>
-          </li>
-          {section && (
-            <>
-              <li aria-hidden="true" className="text-white/25">
-                /
-              </li>
-              <li className="text-white">{section.title}</li>
-            </>
-          )}
-        </ol>
-      </nav>
+      <Breadcrumbs
+        className="mb-3"
+        items={[
+          { href: "/", label: "Главная" },
+          { href: category.href, label: category.title },
+          ...(section ? [{ label: section.title }] : []),
+        ]}
+      />
 
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -59,7 +48,13 @@ export function CatalogHeader({ category, section }: CatalogHeaderProps) {
         <ul className="flex flex-wrap gap-2">
           <li>
             <Link
-              href={category.href}
+              // Заборы: «Все» ведёт на сводную витрину всех категорий
+              // заборов (/catalog/zabory/all), а не на bento-лендинг.
+              href={
+                category.slug === "zabory"
+                  ? `${category.href}/all`
+                  : category.href
+              }
               className={`inline-block rounded-lg border px-3 py-1.5 font-mono text-[13px] tabular-nums backdrop-blur-md transition-spec ${
                 section
                   ? "border-white/20 bg-white/10 text-white/80 hover:bg-white/20"
@@ -69,7 +64,7 @@ export function CatalogHeader({ category, section }: CatalogHeaderProps) {
               Все
             </Link>
           </li>
-          {category.sections.map((s) => {
+          {sections.map((s) => {
             const active = section?.href === s.href;
             return (
               <li key={s.href}>
