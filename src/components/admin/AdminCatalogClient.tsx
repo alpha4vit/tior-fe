@@ -11,7 +11,6 @@ import {
   DoorOpen,
   Fence,
   ImageOff,
-  Images,
   LayoutGrid,
   Loader2,
   LogOut,
@@ -58,7 +57,8 @@ type Tab = "catalog" | "collections";
 
 export function AdminCatalogClient() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("catalog");
+  // Collections tab removed from the header — catalog is the only view.
+  const tab = "catalog" as Tab;
   const [catalog, setCatalog] = useState<AdminCatalogResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -300,28 +300,6 @@ export function AdminCatalogClient() {
                   </motion.button>
                 </>
               )}
-              <button
-                type="button"
-                onClick={() =>
-                  setTab(tab === "collections" ? "catalog" : "collections")
-                }
-                aria-pressed={tab === "collections"}
-                aria-label="Коллекции заборов"
-                title="Коллекции заборов"
-                className={`flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-spec sm:px-3 ${
-                  tab === "collections"
-                    ? "border-[#E07A22]/70 bg-[#E07A22]/15 text-white"
-                    : "border-white/10 text-white/60 hover:border-white/25 hover:text-white"
-                }`}
-              >
-                <Images
-                  size={14}
-                  strokeWidth={1.5}
-                  className={tab === "collections" ? "text-[#E07A22]" : ""}
-                  aria-hidden="true"
-                />
-                <span className="hidden lg:inline">Коллекции</span>
-              </button>
               <button
                 type="button"
                 onClick={() => void logout()}
