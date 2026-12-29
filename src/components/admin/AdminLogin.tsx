@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function AdminLogin() {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -58,15 +59,30 @@ export function AdminLogin() {
         <label className="mt-6 block font-mono text-[10px] uppercase tracking-wider text-white/45">
           Пароль
         </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoFocus
-          autoComplete="current-password"
-          className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#111113] px-3 py-2.5 text-base text-white placeholder:text-white/25 focus:border-[#E07A22] focus:outline-none sm:text-sm"
-          placeholder="••••••••"
-        />
+        <div className="relative mt-1.5">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoFocus
+            autoComplete="current-password"
+            className="w-full rounded-lg border border-white/10 bg-[#111113] py-2.5 pl-3 pr-10 text-base text-white placeholder:text-white/25 focus:border-[#E07A22] focus:outline-none sm:text-sm"
+            placeholder="••••••••"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+            aria-pressed={showPassword}
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-white/40 transition-colors hover:text-white/80"
+          >
+            {showPassword ? (
+              <EyeOff size={15} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Eye size={15} strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </button>
+        </div>
         {error && (
           <p role="alert" className="mt-2 text-xs text-red-400">
             {error}
