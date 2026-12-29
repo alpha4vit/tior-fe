@@ -99,6 +99,28 @@ export function ProductDetailView({ product, initialVariantId, onAdded }: Produc
 
   const variant: ProductVariantDto | undefined =
     product.variants.find((v) => v.id === variantId) ?? defaultVariant(product);
+
+  // When the user picks a size, reset material to the first available for
+  // that size; when the user picks a material, keep the size.
+  // Hook must run before the early return below.
+  useEffect(() => {
+    if (!variant) return;
+    const sub = product.subcategorySlug ?? "";
+    if (!sub.startsWith("rancho") || !isMaterialVariantProduct(product)) {
+      return;
+    }
+    const size = variantSizeLabel(variant);
+    const options = materialOptionsForSize(product, size ?? "");
+    if (options.length <= 1) return;
+    if (!options.includes(variantMaterial(variant))) {
+      const target = product.variants.find(
+        (v) =>
+          variantSizeLabel(v) === size && variantMaterial(v) === options[0]
+      );
+      if (target) setVariantId(target.id);
+    }
+  }, [variant, product]);
+
   if (!variant) return null;
 
   const resolved = getVariantSpecs(product, variant);
@@ -248,21 +270,6 @@ export function ProductDetailView({ product, initialVariantId, onAdded }: Produc
   const allRanchoMaterials = ranchoMaterialMode
     ? productMaterialOptions(product)
     : [];
-
-  // When the user picks a size, reset material to the first available for
-  // that size; when the user picks a material, keep the size.
-  useEffect(() => {
-    if (!ranchoMaterialMode || ranchoMaterial.length <= 1) return;
-    const current = variantMaterial(variant);
-    if (!ranchoMaterial.includes(current)) {
-      const target = product.variants.find(
-        (v) =>
-          variantSizeLabel(v) === activeSize &&
-          variantMaterial(v) === ranchoMaterial[0]
-      );
-      if (target) setVariantId(target.id);
-    }
-  }, [activeSize, ranchoMaterial, product, variant]);
 
   // «Подвид · Покрытие» names (Тройная · Duo Глянец, Медиана · Woodeco…)
   // → 2-level ТИП ПРОФИЛЯ → ПОКРЫТИЕ selector, like finish→size.

@@ -84,6 +84,24 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
 
   const variant: ProductVariantDto | undefined =
     product.variants.find((v) => v.id === variantId) ?? defaultVariant(product);
+
+  // When the user picks a size, reset material to the first available for
+  // that size; when the user picks a material, keep the size.
+  // Hook must run before the early return below.
+  useEffect(() => {
+    if (!variant || !sizeMode) return;
+    const size = variantSizeLabel(variant);
+    const options = materialOptionsForSize(product, size ?? "");
+    if (options.length <= 1) return;
+    if (!options.includes(variantMaterial(variant))) {
+      const target = product.variants.find(
+        (v) =>
+          variantSizeLabel(v) === size && variantMaterial(v) === options[0]
+      );
+      if (target) setVariantId(target.id);
+    }
+  }, [variant, product, sizeMode]);
+
   if (!variant) return null;
 
   // Active size (типоразмер) and material for rancho/ю-коллекция products.
@@ -92,21 +110,6 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const materialOptions = sizeMode
     ? materialOptionsForSize(product, activeSize ?? "")
     : [];
-
-  // When the user picks a size, reset material to the first available for
-  // that size; when the user picks a material, keep the size.
-  useEffect(() => {
-    if (!sizeMode || materialOptions.length <= 1) return;
-    const current = variantMaterial(variant);
-    if (!materialOptions.includes(current)) {
-      const target = product.variants.find(
-        (v) =>
-          variantSizeLabel(v) === activeSize &&
-          variantMaterial(v) === materialOptions[0]
-      );
-      if (target) setVariantId(target.id);
-    }
-  }, [activeSize, materialOptions, product, variant]);
 
   // Live cart quantity for the selected variant (0 = not in cart yet)
   const cartQty =
